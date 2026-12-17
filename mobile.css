@@ -1,0 +1,255 @@
+/* Lo stage misura la porzione visibile del browser. In una pagina ospite
+   il riferimento è il riquadro di gioco, anche senza accesso a window.top. */
+:root {
+  --vw:1vw;--vh:1vh;
+  --cut-top:0px;--cut-left:0px;--cut-right:0px;--cut-bottom:0px;
+}
+@supports (height:100dvh){:root{--vh:1dvh}}
+@supports (padding:env(safe-area-inset-top)){
+  :root{
+    --cut-top:env(safe-area-inset-top,0px);--cut-left:env(safe-area-inset-left,0px);
+    --cut-right:env(safe-area-inset-right,0px);--cut-bottom:env(safe-area-inset-bottom,0px)
+  }
+}
+html,body{width:100%;overscroll-behavior:none;-webkit-text-size-adjust:100%}
+#stage{
+  position:fixed;inset:auto;top:0;left:0;transform-origin:0 0;
+  width:100%;height:calc(100 * var(--vh));
+  --st:var(--cut-top);--sl:var(--cut-left);--sr:var(--cut-right);--safe:var(--cut-bottom);
+  --top:max(calc(3.2 * var(--vh)),var(--st));
+  --left:max(calc(2.7 * var(--vw)),var(--sl));--right:max(calc(2.7 * var(--vw)),var(--sr));
+  --tool:clamp(34px,calc(6.1 * var(--vh)),68px);
+  --button:min(calc(25.2 * var(--vw)),calc(43.5 * var(--vh)));
+}
+#stage,#view,#touch,#touch button{touch-action:none}
+.panel,#ranking{touch-action:pan-y;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
+.panel{max-height:min(calc(93 * var(--vh)),100% - var(--st) - var(--safe) - 12px)}
+#touch .move,#touch .combat{bottom:max(calc(2.8 * var(--vh)),var(--safe))}
+#rotate svg{width:1.28em;height:1.28em}
+#rotate[aria-pressed=true]{color:#87fff3;--rim:#87fff3}
+body:not([data-screen=menu]):not([data-screen=game]) #rotate{display:none}
+[data-screen=game] #rotate{order:1}
+[data-screen=game] .tools{flex-direction:column}
+#padStatus{color:#81ffec}
+.playingPad #dashLabel kbd+kbd{display:none}
+.playingPad .pad-focus{
+  outline:3px solid #6afff9;outline-offset:3px;
+  filter:brightness(1.13) drop-shadow(0 0 5px #0096be);
+}
+.playingPad #ranking .pad-focus{outline-offset:-3px}
+.playingPad .pad-edit{outline-color:#ffcf50}
+.pad-hint{color:#ffdc68}
+@media (orientation:portrait){
+  #stage{
+    --tool:clamp(36px,calc(10.5 * var(--vw)),56px);
+    --left:max(4.5vw,var(--sl));--right:max(4.5vw,var(--sr));
+    --top:max(calc(2.8 * var(--vh)),var(--st));--button:min(61vw,calc(30 * var(--vh)));
+  }
+  #view.world{height:calc(100% - min(42vw,24 * var(--vh)))}
+  #touch{--pad:min(15.7vw,calc(9.3 * var(--vh)))}
+  #touch .move,#touch .combat{gap:min(.6em,2vw)}
+  #dojonav{bottom:max(calc(5.5 * var(--vh)),var(--safe))}
+}
+@media (orientation:landscape) and (max-height:590px){
+  #stage{--tool:clamp(32px,calc(8.7 * var(--vh)),44px);--button:min(46vh,28vw)}
+}
+@media (min-aspect-ratio:1/1) and (max-aspect-ratio:13/10){
+  #stage{--button:32vw}
+}
+@media (pointer:coarse){
+  #entry input,#seed,select{font-size:16px}
+  .panel{top:calc(50% + (var(--st) - var(--safe))/2)}
+  .tools{top:max(var(--top),7px)}
+}
+
+/* Riquadro orizzontale virtuale. La rotazione CSS agisce sul canvas e sui
+   controlli insieme. Il browser traduce le coordinate dei puntatori. */
+.turned #stage{
+  transform:translateX(calc(100 * var(--vh))) rotate(90deg);
+  --st:var(--cut-right);--sl:var(--cut-top);--sr:var(--cut-bottom);--safe:var(--cut-left);
+  --top:max(calc(3.2 * var(--vh)),var(--st));
+  --left:max(calc(2.7 * var(--vw)),var(--sl));--right:max(calc(2.7 * var(--vw)),var(--sr));
+  --tool:clamp(32px,8.7vw,52px);--button:min(46vw,calc(29 * var(--vw)));
+}
+.turned .tools{gap:7px}
+.turned[data-screen=menu] .tools{left:var(--left);pointer-events:none}
+.turned[data-screen=menu] .tools button{pointer-events:auto}
+.turned[data-screen=menu] #help{margin-right:auto}
+.turned h1{--banner:min(calc(61 * var(--vw)),96vw);top:6.7%}
+.turned #subtitle{font-size:calc(.024 * var(--banner))}
+.turned .choices{top:59%;gap:1.82vw}
+.turned.has-save .choices{top:50.6%}
+.turned #dojonav{bottom:max(4.5vw,var(--safe));width:min(calc(73 * var(--vw)),112vw)}
+.turned #dojonav .button{font-size:min(2vw,calc(1.35 * var(--vw)));height:clamp(31px,7.7vw,56px)}
+.turned #view.world{height:100%}
+.turned #hud{font-size:min(2.55vw,calc(1.45 * var(--vw)))}
+.turned .readouts{grid-template-columns:1fr 1.15fr 1fr}
+.turned .status{width:min(calc(21 * var(--vw)),43vw);gap:.22em}
+.turned #buffs{position:static}
+.turned .inventory{font-size:.86em}
+.turned .score{padding-right:calc(1.42 * var(--tool))}
+.turned #rank,.turned #pace,.turned #race{font-size:.81em}
+.turned .path{grid-row:1;grid-column:2;width:100%;margin-top:0}
+.turned .area,.turned #secret{font-size:min(3.25vw,calc(1.9 * var(--vw)))}
+.turned #tip{top:21%;font-size:clamp(12px,4vw,23px);max-width:79%;min-width:0}
+.turned #promoted{top:28%;font-size:clamp(12px,4vw,21px)}
+.turned #bossBar{width:25%;top:calc(var(--top) + 5.2em)}
+.turned #bossBar>div:first-child{font-size:.7em}
+.turned #hud:has(#bossBar:not([hidden])) #tip{top:28%;font-size:min(3.6vw,22px)}
+.turned #touch{--pad:clamp(40px,min(calc(7.5 * var(--vw)),14vw),84px)}
+.turned #touch :is([data-key=dash],[data-key=wave],[data-key=down]){background:#14092b99}
+.turned #keybar{font-size:min(calc(1.33 * var(--vw)),2.4vw)}
+.turned #story{--head:12%;--bottom:27%}
+.turned #chapter,.turned #skip{font-size:clamp(9px,2.85vw,18px)}
+.turned #line{
+  display:grid;align-items:center;gap:1vw 5vw;
+  padding:0 max(calc(5 * var(--vw)),var(--right)) 0 max(calc(5 * var(--vw)),var(--left))
+}
+.turned #speaker{font-size:clamp(11px,3.3vw,19px)}
+.turned #words{min-height:0;font-size:clamp(12px,3.94vw,23px);line-height:1.25}
+.turned #forward{font-size:clamp(9px,2.6vw,15px)}
+.turned .panel{
+  top:50%;gap:min(2vw,14px);padding:min(3vw,24px) min(5vw,36px);
+  --button:min(54vw,calc(38 * var(--vw)),345px);width:min(78%,620px)
+}
+.turned .panel h2{font-size:clamp(14px,4.6vw,26px)}
+.turned .panel p{font-size:clamp(13px,3.55vw,18px);line-height:1.28}
+.turned .keys,.turned .check,.turned .trial,.turned .shopProgress,.turned .ribbon,.turned #ranking{
+  font-size:clamp(12px,3.3vw,17px)
+}
+.turned .actions .button,.turned #result .actions .button{font-size:clamp(10px,2.7vw,14px);min-height:32px;height:9vw}
+.turned #shop,.turned #belts,.turned #board{width:min(87%,860px)}
+.turned #cards{grid-template-columns:repeat(3,1fr)}
+.turned #cards button{display:flex;text-align:center;padding:1.5vw;font-size:clamp(12px,3.5vw,16px)}
+.turned #cards button b{font-size:clamp(14px,4.7vw,20px)}
+.turned #cards canvas{width:min(8vw,60px)}
+.turned #stock{grid-template-columns:repeat(4,1fr)}
+.turned #stock button>canvas{display:none}
+.turned #ladder{grid-template-columns:repeat(6,1fr)}
+.turned #ladder>div{font-size:clamp(10px,3.1vw,17px)}
+.turned #ladder canvas{width:min(10vw,76px)}
+.turned #ranking canvas{width:7vw}
+.turned #ranking{max-height:40vw;min-height:13vw}
+.turned #entry button,.turned .filters button{font-size:min(3.4vw,16px)}
+
+/* WebView senza unità dinamiche. Le altezze fondamentali usano visualViewport. */
+@supports not (height:100dvh){
+  h1{--banner:min(61vw,96vh)}
+  .panel{--button:min(305px,67vw,41vh);gap:2vh;padding:3vh 4vw}
+  #hud{font-size:min(1.37vw,2.26vh)}
+  .status{max-width:43vh}
+  #touch{--pad:clamp(40px,min(7.5vw,14vh),84px)}
+  #dojonav{width:min(70vw,114vh);bottom:max(4vh,var(--safe))}
+  #dojonav .button{height:7vh;font-size:min(1.15vw,1.9vh)}
+  @media (orientation:portrait){
+    h1{--banner:min(96vw,62vh)}
+    #hud{font-size:2.3vw}
+    #touch{--pad:min(15.7vw,9.3vh)}
+    #dojonav{width:95vw}
+    #dojonav .button{height:min(11.9vw,6.2vh);font-size:2.1vw}
+  }
+}
+
+/* In verticale il menu è su due righe. Le misure in percentuale dei quattro
+   pulsanti orizzontali non devono restringere le celle della griglia. */
+@media (orientation:portrait){
+  body:not(.turned) #stage #dojonav .button{width:100%}
+  body:not(.turned) #dojonav{bottom:max(calc(2.8 * var(--vh)),var(--safe))}
+}
+@media (orientation:portrait) and (min-aspect-ratio:3/5){
+  body:not(.turned) #hud{font-size:min(2.12vw,calc(1.34 * var(--vh)))}
+  body:not(.turned) #hud .path{margin-top:3em}
+  body:not(.turned) .area{font-size:3.3vw}
+  body:not(.turned) #bossBar{top:calc(var(--top) + 15.3em)}
+}
+.turned #dojonav{width:min(calc(90 * var(--vw)),148vw);gap:1.55%}
+.turned #dojonav button.button[id]{font-size:min(2vw,calc(1.22 * var(--vw)));height:clamp(31px,8.5vw,58px)}
+.turned #dojonav #scores{width:25%}
+.turned #dojonav #grades{width:21%}
+.turned #dojonav #challenge{width:19%}
+.turned #exercise{font-size:clamp(14px,3.85vw,22px)}
+.turned #hud .status{width:min(calc(30 * var(--vw)),56vw)}
+.touching #touch .move button:not(.active){background:#10092883}
+
+/* Pausa ed equipaggiamento per uno schermo orizzontale poco alto. */
+#stage.compact{
+  --panel-w:min(88%,100% - 2 * max(var(--left),var(--right)) - 2 * var(--tool) - 16px);
+  --row-text:clamp(12px,calc(3.75 * var(--vh)),16px);
+}
+body:not([data-screen=menu]) .compact .tools{flex-direction:column}
+.compact #guide{width:min(var(--panel-w),660px)}
+.compact #break{
+  display:grid;grid-template-columns:repeat(2,minmax(0,1fr));justify-items:center;
+  gap:clamp(4px,calc(1.8 * var(--vh)),10px) 2.6%;padding:10px 4%;width:min(var(--panel-w),555px);
+}
+.compact #break>:not(button){grid-column:1/-1}
+.compact #break .trial{padding:4px;width:100%;line-height:1.3}
+.compact #break :is(.ribbon,.trial,p){font-size:var(--row-text)}
+.compact #break .button{
+  width:100%;height:clamp(32px,calc(11 * var(--vh)),48px);
+  font-size:clamp(10px,calc(1.59 * var(--vw)),14px)
+}
+.compact #locker{width:min(var(--panel-w),750px);font-size:var(--row-text);padding:7px 2.5%;gap:5px}
+.compact #locker h2{font-size:clamp(13px,calc(4.14 * var(--vh)),20px)}
+.compact #families button{height:clamp(27px,calc(8.35 * var(--vh)),41px);font-size:clamp(10px,calc(2.75 * var(--vh)),14px)}
+.compact #kitGrid{grid-template-columns:43% 1fr;gap:2%}
+.compact #kitFigure{height:auto;max-height:none}
+.compact #kitView{position:absolute;height:100%;inset:0}
+.compact #kitOptions{gap:4px}
+.compact .kitRow>div{min-height:2.1em;padding:1px}
+.compact #properties{gap:.15em}
+.compact #locker .button{height:clamp(30px,calc(9.2 * var(--vh)),45px);font-size:clamp(10px,calc(2.8 * var(--vh)),15px)}
+
+/* Titolo. Il disegno verticale e quello panoramico hanno due aree di lettura. */
+#stage #menu{--center:26.3%;--span:min(calc(44 * var(--vw)),calc(76 * var(--vh)));background:none;--goldInk:#fce5b5}
+#stage #menu h1{left:var(--center);top:13%;--banner:var(--span);width:var(--banner)}
+#menu .brand{filter:drop-shadow(0 .07em .07em #13090a);text-shadow:0 .06em .014em #94351e,0 .11em #190f18}
+#menu .game-mark{width:93%;margin-top:calc(.018 * var(--banner));filter:drop-shadow(0 6px 6px #000b)}
+#menu #subtitle{font-size:calc(.026 * var(--banner));margin-top:calc(-.016 * var(--banner));background:linear-gradient(90deg,#441425,#960d19,#551324);border-color:#ffce85;letter-spacing:.23em}
+#stage #menu .choices{left:var(--center);top:58%;--button:calc(.666 * var(--span));gap:calc(1.7 * var(--vh))}
+#stage #menu .choices .button{--bevel:polygon(5% 0,100% 0,95% 100%,0 100%);height:calc(var(--button)*.218)}
+#stage #menu #play{font:700 calc(.069 * var(--span))/1 Oswald,sans-serif;letter-spacing:.11em;gap:.44em;--fill:linear-gradient(102deg,#731224,#d9261c 39%,#c32119 66%,#861020);--rim:linear-gradient(100deg,#a7401b,#fff1ad 42%,#e49333);--shine:#f3512a;--depth:#710d13;text-shadow:0 2px 3px #1c0208}
+#stage #menu #play svg{width:.61em;color:#ffdd88}
+#stage #menu #new{height:calc(.085 * var(--span));font:600 calc(.035 * var(--span))/1 Oswald,sans-serif;letter-spacing:.1em;--fill:linear-gradient(105deg,#140a18,#222234);--rim:#d8aa64;--shine:transparent;--depth:transparent}
+.has-save #stage #menu .choices{top:54%}
+#stage #menu #dojonav{left:var(--center);width:calc(.89 * var(--span));bottom:max(calc(7 * var(--vh)),var(--safe));display:grid;grid-template-columns:1fr 1fr;gap:calc(.016 * var(--span)) calc(.025 * var(--span))}
+#stage #menu #dojonav button.button[id]{--fill:linear-gradient(110deg,#232438df,#100e1ce6);--rim:linear-gradient(115deg,#c9945d,#5d4b52 85%,#ac7146);--shine:transparent;--depth:transparent;--inset:1px;--bevel:polygon(6% 0,100% 0,94% 100%,0 100%);width:100%;height:calc(.079 * var(--span));color:#fff4d8;font:600 calc(.031 * var(--span))/1 Oswald,sans-serif;letter-spacing:.075em;gap:.6em}
+#stage #menu #dojonav button.button[id]:hover{--rim:#ffdb7c;--fill:linear-gradient(110deg,#7e1b24,#331324)}
+#stage #menu #dojonav button svg{width:1.04em;height:1.1em;color:#ffce73}
+#stage #menu #dojonav canvas{width:1.95em}
+[data-screen=menu] #stage .tool{--inset:1px;--rim:#ffe4a6ac;--fill:linear-gradient(0deg,#0e0e1fc9,#191521d9);--shine:transparent;--depth:transparent;--bevel:polygon(15% 0,100% 0,100% 85%,85% 100%,0 100%,0 15%);font-size:calc(.43 * var(--tool))}
+@media(prefers-reduced-motion:no-preference){
+  #menu .brand{animation:brushIn .48s both}
+  #menu .game-mark{animation:brushIn .51s .12s both}
+  #menu #subtitle{animation:brushIn .39s .28s both}
+  #menu #play:after{background:linear-gradient(109deg,transparent 35%,#fff5b92b 46%,#fff3 49%,transparent 55%) right center / 340% 100%,var(--fill);animation:sheen 5s ease-in-out infinite}
+  @keyframes sheen{0%,52%{background-position:right center}80%,100%{background-position:left center}}
+  @keyframes brushIn{from{transform:translateX(-1.1em) scale(1.09);opacity:0}to{transform:none;opacity:1}}
+}
+@media (min-aspect-ratio:1/1) and (max-aspect-ratio:13/10){
+  #stage #menu{--span:48vw;--center:27%}
+  #stage #menu h1{top:19%}
+  #stage #menu .choices{top:55%}
+  #stage #menu #dojonav{bottom:15%}
+}
+@media(orientation:portrait){
+  body:not(.turned) #stage #menu{--center:50%;--span:min(calc(85 * var(--vw)),calc(46 * var(--vh)))}
+  body:not(.turned) #stage #menu h1{top:max(calc(10 * var(--vh)),calc(var(--st) + var(--tool) + 10px))}
+  body:not(.turned) #stage #menu .choices{top:auto;bottom:max(calc(17.5 * var(--vh)),calc(var(--safe) + 105px));gap:calc(1.25 * var(--vh))}
+  body:not(.turned) #stage #menu #dojonav{width:min(92%,calc(64 * var(--vh)));bottom:max(calc(3.75 * var(--vh)),calc(var(--safe) + 7px));gap:calc(1.1 * var(--vh)) calc(1.1 * var(--vh))}
+  body:not(.turned) #stage #menu #dojonav button.button[id]{height:clamp(34px,calc(5.1 * var(--vh)),63px);font-size:clamp(12px,min(3.65vw,2.12dvh),21px)}
+  body:not(.turned) #stage #menu #new{height:max(34px,calc(.106 * var(--span)));font-size:max(12px,calc(.04 * var(--span)))}
+  body:not(.turned) #stage #menu #play{font-size:calc(.073 * var(--span))}
+}
+@media(max-height:520px) and (orientation:landscape){
+ #stage #menu h1{top:9%}
+ #stage #menu .choices{top:55%}
+ .has-save #stage #menu .choices{top:51%}
+ #stage #menu #dojonav{bottom:4%;gap:5px;width:calc(1.065 * var(--span))}
+ #stage #menu #dojonav button.button[id]{height:clamp(26px,8.35dvh,42px);font-size:clamp(10px,3.3dvh,16px)}
+}
+.turned #stage #menu h1{top:9%}
+.turned #stage #menu .choices{top:55%}
+.turned.has-save #stage #menu .choices{top:51%}
+.turned #stage #menu #dojonav{bottom:4%;gap:5px;width:calc(1.04 * var(--span))}
+.turned #stage #menu #dojonav button.button[id]{height:clamp(26px,8.35vw,42px);font-size:clamp(10px,3.3vw,16px)}

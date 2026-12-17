@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 960 192" role="img" aria-labelledby="titolo">
+ <title id="titolo">Il gioco</title>
+ <defs>
+   <linearGradient id="fire" x2="0" y2="1">
+    <stop stop-color="#fffdec"/><stop offset=".18" stop-color="#fff1aa"/><stop offset=".48" stop-color="#ffdc53"/><stop offset=".5" stop-color="#ffb01f"/><stop offset=".77" stop-color="#ff9617"/><stop offset="1" stop-color="#ff571c"/>
+   </linearGradient>
+   <linearGradient id="ink" x2="0" y2="1"><stop stop-color="#ff4321"/><stop offset=".6" stop-color="#d41125"/><stop offset="1" stop-color="#970c27"/></linearGradient>
+   <path id="letters" fill-rule="evenodd" d="
+   M0 4H39V115L0 120Z
+   M51 3H90V82H147L136 111L51 115Z
+   M210 1H300L293 31H233V81H262V69H247V47H299V92L281 111H210L194 96V18Z
+   M311 1H350V111H311Z
+   M382 1H452L469 17V94L452 111H382L363 94V18Z M402 31V81H430V31Z
+   M498 1H585L580 31H519V81H580L586 112H498L481 95V18Z
+   M617 3H692L709 20V104L692 120L617 113L598 95V20Z M638 33V82L669 85V34Z"/>
+   <path id="brush" d="M56 59L218 26L149 28L265 18L792 11L769 21L942 12L843 36L905 33L852 49L945 45L813 71L860 70L823 84L890 80L852 94L902 103L816 117L925 114L818 137L849 138L743 153L788 155L659 169L147 176L207 163L46 177L126 155L12 154L121 124L47 129L86 112L17 117L151 84L76 93L117 72L41 78L142 52L63 60L85 52Z"/>
+   <path id="spark" d="M0 -34L5 -6L25 0L5 4L0 33L-4 4L-25 0L-4 -5Z"/>
+   <clipPath id="crop"><use xlink:href="#letters" clip-rule="evenodd"/></clipPath>
+ </defs>
+ <g stroke-linejoin="round">
+  <use xlink:href="#brush" fill="#18091d" stroke="#18091d" y="6" stroke-width="8"/>
+  <use xlink:href="#brush" fill="url(#ink)"/>
+  <path d="M71 69L239 37L204 35L453 22L182 31L155 43ZM769 38L933 17L857 32L815 42ZM46 154L203 115L156 136L217 122L147 147L68 151L133 132ZM832 102L901 100L835 112Z" fill="#ff5031"/>
+  <path d="M127 172L484 146L838 146L713 158L339 164ZM31 116L142 95L70 116Z" fill="#660e24"/>
+ </g>
+ <g transform="translate(142 25) skewX(-12) skewY(-1) scale(.99 1.02)" stroke-linejoin="miter" stroke-miterlimit="2">
+  <use xlink:href="#letters" stroke="#1b0921" stroke-width="19" y="11" fill="#160b21"/>
+  <use xlink:href="#letters" stroke="#1b0921" stroke-width="18" fill="#160b21"/>
+  <use xlink:href="#letters" fill="#ac1b1d" y="7" stroke="#300e21" stroke-width="9"/>
+  <use xlink:href="#letters" fill="#ff5924" y="4"/>
+  <use xlink:href="#letters" fill="url(#fire)"/>
+  <g clip-path="url(#crop)" fill="none">
+   <use xlink:href="#letters" stroke="#f55c11" stroke-width="6" x="-2" y="-2"/>
+   <use xlink:href="#letters" stroke="#fff9bd" stroke-width="4" x="2" y="2"/>
+   <path stroke="#ffdc4c" stroke-width="5" d="M-9 58L350 52L769 57"/>
+   <path stroke="#ffb02d" stroke-width="3" d="M-9 64L350 58L769 63"/>
+  </g>
+ </g>
+ <g fill="#fffece"><use xlink:href="#spark" transform="translate(173 24) scale(.77 .67)"/><use xlink:href="#spark" transform="translate(814 106) scale(.72 .71)"/><use xlink:href="#spark" transform="translate(452 127) scale(.42 .48)"/></g>
+</svg>

@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="it">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Fuori dal Dojo – Il gioco (Demo)</title>
+</head>
+<body>
+  <!-- INIZIO FUORI DAL DOJO -->
+  <style>
+    .fdd-demo {
+      display: block;
+      width: 100%;
+      max-width: 1280px;
+      max-width: min(1280px, 160vh);
+      max-width: min(1280px, 160dvh);
+      box-sizing: border-box;
+      padding-left: env(safe-area-inset-left, 0px);
+      padding-right: env(safe-area-inset-right, 0px);
+      margin: 0 auto;
+      text-align: center;
+    }
+    .fdd-demo > iframe {
+      display: block;
+      width: 100%;
+      height: min(56.25vw, 90vh, 720px);
+      border: 0;
+      background: #170e27;
+    }
+    @supports (aspect-ratio: 16 / 9) {
+      .fdd-demo > iframe { height: auto; aspect-ratio: 16 / 9; }
+    }
+    .fdd-demo > figcaption {
+      padding: 10px 0;
+      font: 500 1rem/1.5 system-ui, sans-serif;
+    }
+    .fdd-demo a {
+      display: inline-block;
+      padding: 10px 16px;
+      background: #170e27;
+      color: #fff1d2;
+      text-decoration: underline;
+      text-underline-offset: .2em;
+    }
+    .fdd-demo a:focus-visible, .fdd-demo > iframe:focus-visible {
+      outline: 3px solid #ee9d20;
+      outline-offset: 3px;
+    }
+    @media (orientation: portrait) {
+      .fdd-demo { max-width: 54vh; max-width: 54dvh; }
+      .fdd-demo > iframe { height: min(166vw, 90vh); }
+      @supports (aspect-ratio: 3 / 5) {
+        .fdd-demo > iframe { height: auto; aspect-ratio: 3 / 5; }
+      }
+    }
+  </style>
+  <figure class="fdd-demo" lang="it">
+    <iframe src="https://andreavullo.github.io/fuori-dal-dojo-gioco/" title="Fuori dal Dojo – Il gioco (Demo)"
+            loading="lazy" allow="fullscreen; gamepad" allowfullscreen></iframe>
+    <figcaption>
+      <a href="https://andreavullo.github.io/fuori-dal-dojo-gioco/" target="_blank" rel="noopener noreferrer">Apri il gioco in una nuova scheda</a>
+    </figcaption>
+  </figure>
+  <!-- FINE FUORI DAL DOJO -->
+</body>
+</html>

@@ -1,0 +1,135 @@
+# Fuori dal Dojo – Il gioco (Demo)
+
+Parti con la cintura bianca, attraversa dieci livelli e conquista la nera. In questo platform arcade a scorrimento laterale, ispirato al [Kumite dei Cento di Fuori dal Dojo](https://fuoridaldojo.it/kumite-dei-cento), gli avversari sono illusioni magiche del teatro Nō. Le maschere prendono vita e ognuna mette alla prova una tecnica diversa.
+
+[Gioca nel browser](https://andreavullo.github.io/fuori-dal-dojo-gioco/)
+
+![Schermata del titolo](copertina.jpg)
+
+## Avvio
+
+Per giocare dal computer scarica il repository, estrai tutti i file e apri `index.html` in un browser moderno. Puoi giocare offline. La musica parte al primo gesto. L’icona del controller apre la guida e permette di disattivare le scene narrative.
+
+La prima volta che avvii una campagna puoi seguire il **tutorial interattivo** o saltarlo. Per ripeterlo, apri la guida dal menu principale.
+
+## Scegli come giocare
+
+- **Gioca** inizia una campagna su una mappa casuale. Affronta nove maschere e un guardiano in ciascuno dei dieci livelli. I quadrati rossi indicano le posizioni iniziali dei rivali rimasti. Se ne salti uno puoi tornare indietro. Dopo la decima vittoria attraversa il portale sul lato destro.
+- **Sfida** propone uno Sprint. Scegli uno qualsiasi dei dieci livelli e punta al miglior tempo su dieci incontri. Puoi provare subito il castello o le piattaforme del ghiacciaio. Lo Sprint usa la cintura migliore già ottenuta, con allenamento uguale per tutti sullo stesso livello. La campagna rimane salvata. Se esci dallo Sprint prima del traguardo i suoi progressi vanno persi.
+- Sempre in **Sfida** puoi scegliere la campagna completa, la mappa del giorno, una casuale o una identificata da un codice esadecimale. Il codice compare in pausa e a fine partita. Il giorno segue la data locale del dispositivo.
+- Dopo la prima cintura nera seleziona **Sfida → Campagna → Maestro**. Ricominci dalla nera su dieci percorsi più difficili, con più ostacoli, due élite aggiuntive per livello e nemici più rapidi e resistenti.
+- Durante le scene tocca lo schermo, premi Invio o Spazio per avanzare. Puoi saltare l'intera scena con Esc o **Salta**. La pausa, i dialoghi e gli acquisti non consumano tempo di gioco.
+
+## Classifica sul dispositivo
+
+Inserisci il nome a fine partita e premi **Registra**. Puoi registrare il punteggio anche dopo una sconfitta. La classifica dei tempi include solo le vittorie. Le classifiche locali mostrano i primi dieci risultati per campagna, modalità Maestro o singolo Sprint. Puoi ordinare per punti o tempo e filtrare per mappa.
+
+Seleziona un nome per riproporre la stessa prova. Durante uno Sprint il rombo azzurro sulla barra del percorso riproduce le posizioni del miglior tempo su quella mappa. La tua posizione è il rombo giallo. La traccia si registra cinque volte al secondo per i primi quattro minuti. La classifica conserva sul dispositivo gli ultimi 250 risultati e i migliori per modalità. I nomi e i punteggi non vengono inviati in rete.
+
+## Comandi
+
+| Tastiera | Azione |
+|---|---|
+| ← e → oppure A e D | Tieni la direzione per accelerare |
+| Spazio | Salta. Tieni premuto per salire di più. Premi di nuovo in aria per il doppio salto con capriola |
+| E | Tieni premuto su una scala per salire. Premi una volta presso un anello per agganciarti |
+| ↑ oppure W | Sali sulla scala vicina o salta. Su una pedana sospesa e in aria puoi anche afferrare l’anello più vicino |
+| ↓ | Para a terra. Sui ripiani sospesi basta una pressione per scendere. Su una scala tieni premuto per scendere |
+| S | Para anche su una pedana o in aria. Sul ghiaccio aiuta a frenare |
+| J | Attacco rapido. Con l’arco scocchi una freccia |
+| K | Attacco pesante. Spezza la guardia del Tengu e infligge più danni in aria |
+| L | Premi per l’onda rapida, tieni premuto per 0,75 secondi per la carica completa |
+| A due volte, D due volte oppure Maiusc | Scatto evasivo, anche in aria |
+| Esc oppure P | Pausa e inventario |
+| M | Attiva o disattiva l’audio |
+
+### Touch, joystick e gamepad
+
+Su schermo tattile puoi correre con un dito e attaccare con l’altro. I pulsanti con pugno e calcio corrispondono a J e K anche quando impugni un’arma. Lo scudo corrisponde a ↓, il gancio a E, la doppia freccia allo scatto e la freccia verso l’alto al salto. Puoi anche toccare due volte la stessa direzione per scattare. In verticale, il pulsante di rotazione permette di disporre il gioco in orizzontale.
+
+Per usare un controller, seleziona la finestra del gioco, premi e rilascia un tasto sul gamepad, poi muovi la levetta sinistra. La tabella usa la disposizione standard Xbox e PlayStation.
+
+| Azione | Xbox | PlayStation |
+|---|---|---|
+| Muoviti, sali o scendi | Levetta sinistra o croce direzionale | Levetta sinistra o croce direzionale |
+| Salta, conferma nei menu | A | Croce |
+| Attacco rapido (J) | X | Quadrato |
+| Attacco pesante (K), indietro nei menu | B | Cerchio |
+| Onda Ki (L) | Y | Triangolo |
+| Parata (S) | LB o LT | L1 o L2 |
+| Scatto | RB | R1 |
+| Scala o gancio (E) | RT | R2 |
+| Pausa, salta il tutorial | Start / Menu | Options |
+
+Nei menu scorri con la levetta destra. Per inserire un nome in classifica, conferma il campo, scegli il carattere con ↑ e ↓, spostati con ← e → e cancella con X su Xbox o Quadrato su PlayStation. Conferma di nuovo per finire.
+
+Il supporto per gamepad, rotazione e schermo intero dipende dal dispositivo e dal browser. Se il controller non risponde nel riquadro di un sito, apri il gioco in una scheda dedicata, rilascia i comandi e riprova. Puoi passare alla tastiera o ai comandi touch.
+
+## Personalizza e prova le combo
+
+Apri **PERSONALIZZA** dal menu principale o in pausa. Scegli **MANI** per il karate a mani nude, oppure **SPADE**, **ARCHI** o **LANCE** per scegliere fra **30 armi**, dieci per famiglia. Dalla cintura bianca puoi già provare la prima arma di ogni famiglia. Le altre si sbloccano con il grado migliore raggiunto e restano disponibili nelle nuove campagne sullo stesso browser.
+
+Premi J e K in sequenza per concatenare due o tre mosse. Puoi inserire il colpo successivo mentre il precedente è ancora in corso. Tieni premuto J o K per ripetere l’attacco. A mani nude prova **J → J → K** per chiudere con un calcio rotante potenziato. Sul gamepad Xbox la stessa sequenza è **X → X → B**.
+
+La spada permette di alternare fendenti e affondi. La lancia colpisce più lontano. Con l’arco, voltati verso il bersaglio prima di tirare. Le frecce seguono una parabola e possono fermarsi sulle piattaforme. Usa K da vicino per tenere a distanza un rivale.
+
+Ogni nuova arma della stessa famiglia aumenta il danno di base. Cambiano anche velocità, portata e tecnica speciale. Cerca la tua arma nella colonna della famiglia e completa la sequenza indicata per attivare l’effetto dell’ultimo colpo.
+
+| Arma | Grado richiesto | Spada | Arco | Lancia | Effetto |
+|---|---|---|---|---|---|
+| 1 | Bianca | JKJ | JJJ | KJK | Danno finale +40% |
+| 2 | 10° kyu | KJJ | KKJ | KKK | Doppio colpo |
+| 3 | 9° kyu | JJJ | JKK | JK | Recuperi 18 MP |
+| 4 | 8° kyu | KKJ | KJK | KJ | Triplo colpo |
+| 5 | 7° kyu | JKK | KKK | JJK | Colpo a 360° o freccia perforante |
+| 6 | 6° kyu | KJK | JK | JKJ | Doppio colpo e 6 punti vita |
+| 7 | 5° kyu | KKK | KJ | KJJ | Stordimento prolungato |
+| 8 | 4° kyu | JK | JJK | JJJ | Doppio colpo che respinge |
+| 9 | 2° kyu | KJ | JKJ | KKJ | Doppio colpo e scudo per un secondo |
+| 10 | 1° dan | JJK | KJJ | JKK | Tre colpi a 360° o tre frecce perforanti |
+
+## Sopra le nuvole
+
+Vicino alla partenza sali sul tetto e cerca la seconda scala. Rilascia E per fermarti e spostati di lato per uscire dalla scala. Segui le monete fino al percorso segreto del livello.
+
+Per superare il burrone, premi E una volta sotto l’anello. Oscilla con ← e →, poi premi Spazio quando ti muovi verso la destinazione. Mantieni la direzione per un lancio lungo oppure rilasciala per atterrare più vicino. Con E o ↓ lasci la fune senza saltare.
+
+Ogni livello nasconde un oggetto da collezione. Raggiungi il tesoro entro 45 secondi dall’ingresso nel percorso segreto per ottenere 4.000 punti. Se impieghi più tempo, ricevi comunque 2.000 punti. In entrambi i casi ottieni anche 40 monete e recuperi fino a 30 punti vita. Trovi la collezione in **Cinture**. Torna sul percorso a terra per concludere il livello.
+
+## Cinture e progressione
+
+I colori delle cinture si ispirano alla progressione del [Global Kyokushin Budokai](https://globalkyokushin.com/it/che-cosa-insegniamo/regolamento-esami/). Le strisce e i traguardi sono adattamenti arcade. Il grado vale solo nel gioco.
+
+| Cintura | Gradi | Traguardo della campagna |
+|---|---|---|
+| Bianca | Mukyu | Inizio |
+| Arancione | 10° e 9° kyu | Cinque vittorie, poi primo portale |
+| Blu | 8° e 7° kyu | Portali 2 e 3 |
+| Gialla | 6° e 5° kyu | Portali 4 e 5 |
+| Verde | 4° e 3° kyu | Portali 6 e 7 |
+| Marrone | 2° e 1° kyu | Portali 8 e 9 |
+| Nera | 1° dan, Shodan | Decimo portale e 100 vittorie |
+
+**Cinture** mostra il grado massimo raggiunto. Ogni nuova campagna normale riparte dalla bianca.
+
+## Combattimento e salti
+
+- Accanto al ritratto animato del protagonista, controlla la salute e la barra **MP** del Ki. Le icone segnalano i potenziamenti temporanei, come furia, scudo e calamita, e gli effetti negativi, come stordimento e bruciatura.
+- Para poco prima dell’impatto per stordire un nemico o rifletterne i proiettili frontali. Le prime tre parate perfette per avversario danno punti. L’onda carica neutralizza i proiettili e costa come quella rapida, 50 MP di base. Se scatti prima di lanciarla, recuperi il Ki speso.
+- Le illusioni del teatro usano asce, lance, mazze snodate, shuriken e archi. Scatta sotto la traiettoria dell’ascia, salta l’affondo della lancia e aspetta che la mazza completi il giro. Contro un Tengu alato evita la picchiata e attacca quando atterra.
+- Le pedane a molla rilanciano verso l'alto. Tieni la parata per fermare il rimbalzo. Calcola la rincorsa sui nastri, salta prima che i ripiani fragili cedano e usa gli ascensori per arrivare ai tesori.
+- Ciascuno dei cinque ambienti dura due livelli. I guardiani cambiano ritmo al 65% e al 30% della salute. Schiva i ventagli di petali, spostati prima che spunti il bambù, salta le onde che si incrociano, evita la pioggia di ghiaccio e le colonne di fuoco alternate.
+- La prova facoltativa indicata in pausa vale 1.500 punti e 25 monete al portale. Le tre pergamene di ogni livello danno 20 monete e una vita extra, fino a cinque di riserva. Rompi casse e forzieri per raccogliere monete, salute, Ki, furia, calamita o scudo.
+- Tra i livelli scegli una delle tre reliquie proposte. Ce ne sono dodici, con effetti cumulativi. In pausa selezionane una per rileggerne l’effetto. Il negozio permette di cambiare l'offerta, curarsi, acquistare vite o allenarsi fino a cinque volte. Ogni allenamento aumenta i danni del 7%.
+
+## Salvataggi e versione web
+
+Le due bandiere di ogni livello sono punti di rientro. Il gioco salva la campagna periodicamente, in pausa e durante gli acquisti. Scegli **Pausa → Salva ed esci** e riapri la stessa pagina nello stesso browser. Un altro percorso, un profilo diverso o la navigazione privata possono rendere il salvataggio inaccessibile. La demo conserva i suoi dati separatamente dalle edizioni precedenti.
+
+Per il sito trovi un esempio di integrazione in `incorpora.html`. Il [progetto su GitHub](https://github.com/andreaVullo/fuori-dal-dojo-gioco) raccoglie i sorgenti. Per modificare il gioco, parti da `world.js` per il generatore, `engine.js` per la simulazione, `tecniche.js` per armi e combo, `alture.js` per i tesori e `maschere.js` per gli avversari. I comandi del controller e la rotazione sono in `input.js`. L’interfaccia, le classifiche e i salvataggi sono in `index.html`, `style.css`, `mobile.css`, `app.js` e `dojo.js`.
+
+## Crediti
+
+Il protagonista riprende l’illustrazione di Fuori dal Dojo, con capelli scuri, barba e karategi avorio ricamato. Sfondi, personaggi, prologo ed epilogo sono stati realizzati con ImageGen integrato. Il gioco sintetizza musica ed effetti sonori durante la partita.
+
+[Emblema FD](https://globaluserfiles.com/media/353884_899e4d11dc16b0b2cd1d33f4d1ee024464cc9090.webp) da [Fuori dal Dojo](https://fuoridaldojo.it/). Le licenze SIL Open Font License di Oswald e Press Start 2P sono incluse nei file OFL.
