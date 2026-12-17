@@ -10,6 +10,8 @@ Parti con la cintura bianca, attraversa dieci livelli e conquista la nera. In qu
 
 Per giocare dal computer scarica il repository, estrai tutti i file e apri `index.html` in un browser moderno. Puoi giocare offline. La musica parte al primo gesto. L’icona del controller apre la guida e permette di disattivare le scene narrative.
 
+Premi **Gioca** o **Ricomincia** e rispondi alle tre domande del maestro. Usa le frecce o i tasti 1, 2 e 3 per scegliere una risposta e Invio per confermarla. Puoi tornare indietro per correggerla. **Continua** riprende la campagna esistente. **Pausa → Ricomincia** riavvia la stessa mappa e permette di cambiare scuola. La sostituzione del salvataggio richiede una conferma. Restano aspetto, cinture, tesori e record.
+
 La prima volta che avvii una campagna puoi seguire il **tutorial interattivo** o saltarlo. Per ripeterlo, apri la guida dal menu principale.
 
 ## Scegli come giocare
@@ -18,24 +20,28 @@ La prima volta che avvii una campagna puoi seguire il **tutorial interattivo** o
 - **Sfida** propone uno Sprint. Scegli uno qualsiasi dei dieci livelli e punta al miglior tempo su dieci incontri. Puoi provare subito il castello o le piattaforme del ghiacciaio. Lo Sprint usa la cintura migliore già ottenuta, con allenamento uguale per tutti sullo stesso livello. La campagna rimane salvata. Se esci dallo Sprint prima del traguardo i suoi progressi vanno persi.
 - Sempre in **Sfida** puoi scegliere la campagna completa, la mappa del giorno, una casuale o una identificata da un codice esadecimale. Il codice compare in pausa e a fine partita. Il giorno segue la data locale del dispositivo.
 - Dopo la prima cintura nera seleziona **Sfida → Campagna → Maestro**. Ricominci dalla nera su dieci percorsi più difficili, con più ostacoli, due élite aggiuntive per livello e nemici più rapidi e resistenti.
-- Durante le scene tocca lo schermo, premi Invio o Spazio per avanzare. Puoi saltare l'intera scena con Esc o **Salta**. La pausa, i dialoghi e gli acquisti non consumano tempo di gioco.
+- Durante le scene tocca lo schermo, premi Invio o Spazio per avanzare. Puoi saltare l'intera scena con Esc o **Salta**. Il prologo e l’epilogo mostrano capelli, dogi e ricamo scelti in **Personalizza**. Nei duelli vedi anche cintura e arma equipaggiata. La pausa, i dialoghi e gli acquisti non consumano tempo di gioco.
 
-## Classifica sul dispositivo
+## Classifica online e locale
 
-Inserisci il nome a fine partita e premi **Registra**. Puoi registrare il punteggio anche dopo una sconfitta. La classifica dei tempi include solo le vittorie. Le classifiche locali mostrano i primi dieci risultati per campagna, modalità Maestro o singolo Sprint. Puoi ordinare per punti o tempo e filtrare per mappa.
+A fine partita puoi registrare il punteggio anche se hai perso. Scegli un nickname di massimo 14 caratteri.
 
-Seleziona un nome per riproporre la stessa prova. Durante uno Sprint il rombo azzurro sulla barra del percorso riproduce le posizioni del miglior tempo su quella mappa. La tua posizione è il rombo giallo. La traccia si registra cinque volte al secondo per i primi quattro minuti. La classifica conserva sul dispositivo gli ultimi 250 risultati e i migliori per modalità. I nomi e i punteggi non vengono inviati in rete.
+- **Pubblica ↗** apre una [issue pubblica del gioco](https://github.com/andreaVullo/fuori-dal-dojo-gioco/issues) da confermare con il tuo account. Lascia titolo e testo invariati e premi **Create**. Il nickname, il profilo GitHub e i dati della prova diventano pubblici. Torna su **Classifica → Online** e premi **Aggiorna**. Se il browser blocca la nuova scheda, usa il link **Apri il modulo** nella classifica. Chiudi la tua issue per ritirare il risultato dalla graduatoria. Una issue chiusa rimane visibile su GitHub.
+- **Salva qui** conserva il risultato su questo dispositivo. Il browser memorizza anche una copia delle partite che scegli di inviare online. La traccia degli Sprint resta locale.
+- **Classifica → Online** è leggibile da tutti. Mostra il miglior piazzamento di ogni profilo nella top 10 dopo i filtri per campagna, Maestro, Sprint, mappa e ordinamento. I punti includono le sconfitte. I tempi includono solo le vittorie. Le partite si svolgono nel browser e la classifica amichevole si basa sulla correttezza dei partecipanti. Il gioco scarta i risultati incompleti o incoerenti. L’aggiornamento dipende dalla connessione e dai limiti dell’API GitHub. Se il servizio è irraggiungibile viene mostrata l’ultima classifica disponibile.
+
+Seleziona un nome per riproporre la stessa prova. Durante uno Sprint il rombo azzurro sulla barra del percorso riproduce le posizioni del miglior tempo locale su quella mappa. La tua posizione è il rombo giallo. La traccia si registra cinque volte al secondo per i primi quattro minuti. La classifica conserva sul dispositivo gli ultimi 250 risultati e i migliori per modalità.
 
 ## Comandi
 
 | Tastiera | Azione |
 |---|---|
 | ← e → oppure A e D | Tieni la direzione per accelerare |
-| Spazio | Salta. Premi di nuovo in aria per la capriola. Mantieni premuto dal salto per planare in discesa, a 12 MP al secondo. Rilascia per scendere rapidamente |
+| W, ↑ oppure Spazio | Salta. Premi di nuovo in aria per la capriola. Mantieni premuto dal salto per planare in discesa, a 12 MP al secondo. Rilascia per scendere rapidamente |
 | E | Raccogli l’arma sul piedistallo, sali su una scala o agganciati a un anello |
-| ↑ oppure W | Mira verso l’alto. Usa J o K per un colpo alto, J con l’arco per tirare e L per l’onda. Presso una scala o un gancio, Su da solo usa l’appiglio |
-| ↓ oppure S | Abbassati a terra per schivare i tiri alti. Premi su un ripiano attraversabile per scendere o tieni premuto sulla scala |
-| F | Para a terra o in aria. Sul ghiaccio aiuta a frenare |
+| ↓ oppure S | Abbassati a terra per schivare i tiri alti. Premi su un ripiano attraversabile per attraversarlo. In aria accelera la discesa |
+| R | Riponi l’arma sulla schiena per usare il karate. Ripremi per estrarla. Puoi anche fare clic sul nome dell’arma sotto le barre HP e MP |
+| F | Para a terra o in aria. Una parata perfetta aggiunge il 35% di danni al primo contrattacco con J o K entro 0,9 secondi |
 | J | Attacco rapido. Con l’arco scocchi una freccia |
 | K | Attacco pesante. Spezza la guardia del Tengu e infligge più danni in aria |
 | L | Premi per l’onda rapida, tieni premuto per 0,75 secondi per la carica completa |
@@ -45,7 +51,7 @@ Seleziona un nome per riproporre la stessa prova. Durante uno Sprint il rombo az
 
 ### Touch, joystick e gamepad
 
-Su schermo tattile puoi correre con un dito e attaccare con l’altro. I pulsanti con pugno e calcio corrispondono a J e K anche quando impugni un’arma. Lo scudo corrisponde a F, le frecce verticali alla mira e all’accovacciata, il gancio a E, la doppia freccia allo scatto e la freccia verso l’alto al salto. Puoi anche toccare due volte la stessa direzione per scattare. In verticale, il pulsante di rotazione permette di disporre il gioco in orizzontale.
+Su schermo tattile puoi correre con un dito e attaccare con l’altro. I pulsanti con pugno e calcio corrispondono a J e K anche quando impugni un’arma. Lo scudo corrisponde a F, le frecce verticali di sinistra agli appigli e all’accovacciata, il gancio a E, la doppia freccia allo scatto e il pulsante giallo al salto. Il pulsante sopra il pugno ripone l’arma sulla schiena e la estrae di nuovo. Puoi anche toccare due volte la stessa direzione per scattare. In verticale, il pulsante di rotazione permette di disporre il gioco in orizzontale.
 
 Per usare un controller, seleziona la finestra del gioco, premi e rilascia un tasto sul gamepad, poi muovi la levetta sinistra. La tabella usa la disposizione standard Xbox e PlayStation.
 
@@ -58,6 +64,7 @@ Per usare un controller, seleziona la finestra del gioco, premi e rilascia un ta
 | Onda Ki (L) | Y | Triangolo |
 | Parata (F) | LB o LT | L1 o L2 |
 | Scatto | RB | R1 |
+| Riponi o estrai l’arma | Premi la levetta destra | R3 |
 | Raccogli, scala o gancio (E) | RT | R2 |
 | Pausa, salta il tutorial | Start / Menu | Options |
 
@@ -67,11 +74,11 @@ Il supporto per gamepad, rotazione e schermo intero dipende dal dispositivo e da
 
 ## Personalizza e prova le combo
 
-Ogni partita inizia a mani nude. Cerca i tre piedistalli di ogni livello. Avvicinati e premi **E** (gancio su touch, RT sul controller Xbox) per raccogliere ed equipaggiare l’arma. La prima spada è accanto al punto di partenza. Ogni livello offre una spada, una lancia e un arco del suo grado. Le tre famiglie cambiano posizione dal secondo livello.
+Inizi sempre come karateka a mani nude. Le tre risposte indicano la tua affinità con una delle scuole. In caso di parità decide la terza risposta. Quando batti la prima maschera compare sul pianoro una spada, un arco o una lancia. Anche negli Sprint devi prima vincere questo scontro. In ogni livello successivo trovi un solo potenziamento della stessa famiglia. Passaci sopra a piedi o in scatto per equipaggiarla, oppure premi **E** nelle vicinanze (gancio su touch, RT sul controller Xbox). Se vuoi proseguire a mani nude, salta il piedistallo oppure usa **R** per riporre l’arma sulla schiena. La spada entra nel fodero con l’impugnatura sopra la spalla, l’arco si fissa accanto alla faretra e la lancia si aggancia con la punta in alto. Puoi sempre passare dalle combo dell’arma al karate e viceversa. Durante un attacco il cambio avviene a fine animazione. Se raccogli un potenziamento con l’arma riposta, il suo grado aumenta e continui a mani nude.
 
 In **Pausa → Personalizza** puoi scegliere fra le armi trovate nella partita o tornare a mani nude. Puoi visualizzare in anteprima anche le altre armi. L’inventario è legato alla partita salvata. Se riprendi un vecchio salvataggio, conservi livello, cintura e aspetto e puoi raccogliere le armi del livello in corso.
 
-Premi J e K in sequenza. Puoi inserire i colpi successivi durante il movimento. Tieni premuto J o K per ripetere l’attacco. A mani nude prova **J → J → K** per il calcio rotante. Sul gamepad Xbox usa **X → X → B**.
+Premi J e K in sequenza per concatenare i colpi più rapidamente. La barra sotto la sequenza indica il tempo per proseguirla. Con F puoi interrompere il recupero del colpo e passare in guardia. Puoi inserire i colpi successivi durante il movimento. Tieni premuto J o K per ripetere l’attacco. A mani nude prova **J → J → K** per il calcio rotante. Sul gamepad Xbox usa **X → X → B**.
 
 | Arma | Sequenza | Tecnica | Effetto |
 |---|---|---|---|
@@ -82,7 +89,7 @@ Premi J e K in sequenza. Puoi inserire i colpi successivi durante il movimento. 
 | Lancia | J J J K K | Ruota del drago | Due spazzate respingenti |
 | Lancia | K J K J J J | Mille punte | Quattro affondi |
 
-La spada permette di alternare fendenti e affondi. La lancia colpisce più lontano. Con l’arco, voltati verso il bersaglio prima di tirare. Le frecce seguono una parabola e possono fermarsi sulle piattaforme. Usa K da vicino per tenere a distanza un rivale.
+La spada permette di alternare fendenti e affondi. La lancia colpisce più lontano. Con l’arco, voltati verso il bersaglio prima di tirare. Il personaggio mira automaticamente ai rivali in volo quando attacchi, anche con l’onda Ki. Le frecce seguono una parabola e possono fermarsi sulle piattaforme. Usa K da vicino per tenere a distanza un rivale.
 
 Ogni nuova arma della stessa famiglia aumenta il danno di base. Cambiano anche velocità, portata e tecnica speciale. Cerca la tua arma nella colonna della famiglia e completa la sequenza indicata per attivare l’effetto dell’ultimo colpo.
 
@@ -137,7 +144,7 @@ I colori delle cinture si ispirano alla progressione del [Global Kyokushin Budok
 
 Le due bandiere di ogni livello sono punti di rientro. Il gioco salva la campagna periodicamente, in pausa e durante gli acquisti. Scegli **Pausa → Salva ed esci** e riapri la stessa pagina nello stesso browser. Un altro percorso, un profilo diverso o la navigazione privata possono rendere il salvataggio inaccessibile. La demo conserva i suoi dati separatamente dalle edizioni precedenti.
 
-Per il sito trovi un esempio di integrazione in `incorpora.html`. Il [progetto su GitHub](https://github.com/andreaVullo/fuori-dal-dojo-gioco) raccoglie i sorgenti. Per modificare il gioco, parti da `world.js` per il generatore, `engine.js` per la simulazione, `tecniche.js` per armi e combo, `kata.js` per le pose e le prese, `alture.js` per i tesori e `maschere.js` per gli avversari. I comandi del controller e la rotazione sono in `input.js`. L’interfaccia, le classifiche e i salvataggi sono in `index.html`, `style.css`, `mobile.css`, `app.js` e `dojo.js`.
+Per il sito trovi un esempio di integrazione in `incorpora.html`. Il [progetto su GitHub](https://github.com/andreaVullo/fuori-dal-dojo-gioco) raccoglie i sorgenti. Per modificare il gioco, parti da `world.js` per il generatore, `engine.js` per la simulazione, `tecniche.js` per armi e combo, `kata.js` per le pose e le prese, `alture.js` per i tesori e `maschere.js` per gli avversari. I comandi del controller e la rotazione sono in `input.js`. L’interfaccia, le classifiche e i salvataggi sono in `index.html`, `style.css`, `mobile.css`, `app.js` e `dojo.js`. La scelta dello stile è in `via.js` e `via.css`, le scene sono in `story.js` e il collegamento a GitHub è in `classifica.js`.
 
 ## Crediti
 

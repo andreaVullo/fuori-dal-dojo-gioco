@@ -106,8 +106,7 @@
       KJKKJ:['shoot',.071,.122,0,1.14,0]
     }
   };
-  const highAim=-.65;
-  function attack(equip,previous,key,air,manualUp=false){
+  function attack(equip,previous,key,air,raised=false){
     const spec=describe(equip?.family,equip?.tier);
     const {family,tier,speed,reach,damage}=spec;
     const next=key==='kick'?'K':'J';
@@ -125,11 +124,11 @@
     let [pose,start,end,extent,mult,height]=ultimate?
       [path.pose,.132,.218,0,path.power,98]:(links[family]?.[code]||moves[code]);
     if((family==='sword'||family==='spear')&&(trait==='wide'||trait==='storm'))pose='spin';
-    const rising=manualUp&&family!=='bow';
+    const rising=raised&&family!=='bow'&&!ultimate;
     if(rising){
+      if(family==='hand'&&pose!=='upper')extent=-12;
       pose='upper';
-      height=family==='hand'?123:family==='sword'?155:181;
-      if(family==='hand')extent=-23;
+      height=Math.max(height,family==='hand'?144:family==='sword'?155:181);
     }
     let range=reach+extent;
     if(shot){
@@ -151,33 +150,51 @@
     const duration=impact+end*100/speed+(count-1)*spacing;
     const wide=trait==='wide'||trait==='storm'||ultimate&&(trait==='cut'||trait==='blast');
     return {key,code,family,tier,variant:tier,signature,trait,finisher,heavy,pose,shot,link,
-      ultimate,name:ultimate?path.name:'',air:!!air,manualUp,aim:manualUp?highAim:0,
+      ultimate,name:ultimate?path.name:'',air:!!air,manualUp:false,aim:0,
       impact,duration,spacing,count,t:0,hits:[],pulse:-1,reach:range,
       damage:Math.round(damage*mult),
       above:height,below:rising?24:air?106:pose==='sweep'?77:58,back:wide?range:pose==='spin'?range*.74:23};
   }
   const gravity=366;
   const arrowSpeed=a=>(640+a.tier*14)*(a.finisher?1.12:1);
+  // Il Tengu si alza e poi si tuffa. Valuta il punto d'incontro prima
+  // del rilascio, senza deviare una freccia che sia già partita.
+  function lead(g,e,time){
+    if(e.weapon!=='wing')return e.y;
+    const floor=g.w.platforms[e.platform].y;
+    const rate=(e.elite?1.12:1)*(g.run.master?1.13:1);
+    if(e.phase==='walk'){
+      const rise=Math.min(1,(e.takeoff||0)+1.86*rate*time);
+      return floor-Math.sin(rise*Math.PI*.5)*128;
+    }
+    if(e.move!=='dive'||e.phase!=='strike'&&e.phase!=='wind')return e.y;
+    const u=clamp((e.phase==='strike'?1:0)+(time-e.timer)*rate/.43,0,1);
+    return floor-(floor-e.fromY)*(1-u*u);
+  }
   // L'angolo del braccio mentre la corda è in tensione è lo stesso con
   // cui la freccia esce dall'arco. Dopo il rilascio, solo la gravità.
   function aim(g,a){
-    if(a.manualUp)return highAim;
-    const {p,w}=g,dir=p.dir,speed=arrowSpeed(a);
-    const x=p.x+dir*43,y=p.y-73;
-    let distance=a.reach,dy=0;
+    const {p,w}=g,dir=p.dir,wave=a.key==='wave';
+    const speed=wave?718+p.charge*228:arrowSpeed(a);
+    let distance=wave?575:a.reach+43,target=null;
     for(const e of w.enemies){
-      const d=(e.x-x)*dir,height=e.y-56-y;
-      if(!e.hp||d<0||d>distance||Math.abs(height)>172)continue;
-      distance=d;dy=height;
+      const d=(e.x-p.x)*dir;
+      if(!e.hp||d<0||d>distance||Math.abs(e.y-p.y)>185)continue;
+      distance=d;target=e;
     }
-    const t=Math.max(.08,distance/speed);
-    const vy=clamp(dy/t-gravity*t*.5,-speed*.64,speed*.62);
+    const altitude=target?p.y-lead(g,target,Math.max(0,distance-43)/speed):0;
+    if(wave)return altitude>70?Math.atan2(42-altitude,Math.max(69,distance-43)):0;
+    // Il renderer usa questo flag per il fotogramma del tiro inclinato.
+    a.manualUp=altitude>65;
+    const t=Math.max(.065,(distance-(a.manualUp?36:43))/speed);
+    const dy=target?(a.manualUp?32:17)-altitude:0;
+    const vy=clamp(dy/t-gravity*t*.5,-speed*1.14,speed*.7);
     return Math.atan2(vy,speed);
   }
   function arrow(g,a,spread=0){
     const {p}=g,dir=p.dir,speed=arrowSpeed(a),angle=a.aim+spread;
     const x=p.x+dir*(a.manualUp?36:43),y=p.y-(a.manualUp?88:73);
-    const factor=a.manualUp?speed:speed/Math.cos(a.aim);
+    const factor=speed/Math.cos(a.aim);
     return {x,y,vx:dir*factor*Math.cos(angle),vy:factor*Math.sin(angle),gravity,
       ttl:a.reach/speed,good:true,hits:[],playerArrow:true,launch:p.x,
       family:'bow',tier:a.tier,finisher:a.finisher,code:a.code,heavy:a.heavy,
@@ -185,5 +202,5 @@
       pierce:a.trait==='wide'||a.trait==='storm',trait:a.trait,pulse:a.pulse,count:a.count,
       ultimate:a.ultimate,link:a.link};
   }
-  window.Tecniche={describe,attack,aim,arrow,highAim};
+  window.Tecniche={describe,attack,aim,arrow};
 })();

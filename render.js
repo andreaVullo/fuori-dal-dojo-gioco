@@ -487,26 +487,31 @@
     }
     glint(x+r*.51,y-r*.61,r*.54,'#fff');
   }
-  function acrobat(p){
+  function acrobat(p,t){
     const sheet=Vesti.sheet('acrobazie',Obi.sheet('acrobazie',images.acrobazie),outfit);
     ctx.save();ctx.translate(p.x,p.y);
     if(p.inv&&Math.floor(p.inv*14)%2)ctx.globalAlpha=.6;
     if(p.hook){
       // I pugni fanno perno sulla fune. Le gambe seguono la tangente.
-      Kata.carry(ctx,images,outfit);
       ctx.translate(0,-94);
       ctx.rotate(-p.hook.angle*.37+clamp(p.hook.omega*.055,-.33,.33));
-      ctx.scale(p.dir*.228,.228);
+      ctx.scale(p.dir,1);
+      Kata.carry(ctx,images,outfit,'acrobazie',5,t);
+      ctx.scale(.228,.228);
       ctx.drawImage(sheet,1024,512,512,512,-205,-33,512,512);
     }else if(p.ladder){
-      Kata.carry(ctx,images,outfit);
       const step=Math.floor((p.ladder.bottom-p.y)/24)%2;
+      ctx.save();
       ctx.scale(step?-.22:.22,.22);
       ctx.drawImage(sheet,step*512,512,512,512,-257,-496,512,512);
+      ctx.restore();
+      // Qui vediamo il dorso. Il passo cambia braccio ma non lato del fodero.
+      Kata.carry(ctx,images,outfit,'acrobazie',3+step,t);
     }else{
       const f=p.flip,turn=f*f*(3-2*f)*tau;
       ctx.translate(0,-49);ctx.scale(p.flipDir,1);
-      ctx.rotate(turn);Kata.carry(ctx,images,outfit,-7,-4);
+      const col=f<.21?0:f<.79?1:2;
+      ctx.rotate(turn);Kata.carry(ctx,images,outfit,'acrobazie',col,t);
       if(!reduced.matches){
         const fade=ctx.globalAlpha;
         ctx.globalAlpha*=Math.sin(f*Math.PI);
@@ -515,7 +520,6 @@
         polygon('#edfbffcf',3,41,31,34,41,21,34,35);
         ctx.globalAlpha=fade;
       }
-      const col=f<.21?0:f<.79?1:2;
       ctx.scale(.213,.213);
       ctx.drawImage(sheet,col*512,0,512,500,[-266,-246,-238][col],[-213,-223,-249][col],512,500);
     }
@@ -545,7 +549,7 @@
 
     if(p.dash||p.sprint>.5) speedLines(x,y,dir,g.t,p.dash?1:(p.sprint-.5)*1.5,p.dash?'#6cffff':'#ffd789');
     if(p.rage)for(const d of [-1,1])flames(x+d*26-14,y,28,44,g.t);
-    if(p.hook||p.ladder||p.flip&&!a&&!p.stun)acrobat(p);
+    if(p.hook||p.ladder||p.flip&&!a&&!p.stun)acrobat(p,g.t);
     else {
       const alpha=p.inv&&Math.floor(p.inv*14)%2?.55:1;
       ctx.save();ctx.translate(x,y);ctx.scale(dir,1);

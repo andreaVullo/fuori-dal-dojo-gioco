@@ -30,22 +30,19 @@
     return Math.floor(310*airTime)-74;
   }
 
-  // La strada principale offre sempre le tre famiglie prima del secondo
-  // tratto. L'ordine varia senza consumare i numeri casuali della mappa.
-  function weaponStands(w,{seed,level,master}) {
-    const start=w.platforms[0],camp=w.checkpoints[0];
-    const families=['sword','bow','spear'];
-    const random=dice((seed^0x216c490b)>>>0,level);
-    if(level>1||master)random.shuffle(families);
-    const points=[
-      [221,start.y],
-      [start.x+start.w-random.int(111,131),start.y],
-      [camp.x+random.int(213,278),camp.y]
-    ];
-    return points.map(([x,y],i)=>({x,y,family:families[i],tier:level,taken:false}));
+  // La prima arma è una ricompensa per aver battuto la maschera del
+  // pianoro iniziale. Il pianoro è sempre sicuro e accessibile al ritorno.
+  // Le evoluzioni successive si trovano già sulla strada verso le monete.
+  function weaponStands(w,{level,path='sword',sprint=false}) {
+    if(path==='hand')return [];
+    const first=level===1||sprint;
+    if(first&&w.enemies?.[0]?.hp!==0)return [];
+    const family=['sword','bow','spear'].includes(path)?path:'sword';
+    const start=w.platforms[0];
+    return [{x:first?start.x+start.w-126:221,y:start.y,family,tier:level,taken:false}];
   }
 
-  function generate(seed, level, master=false) {
+  function generate(seed, level, master=false, path='sword', sprint=false) {
     level=Math.min(10,Math.max(1,level|0));
     const {int,roll,shuffle}=dice((master?seed^0x7e72adc3:seed)>>>0,level);
     const difficulty=level+(master?3:0);
@@ -338,7 +335,7 @@
     // Gli anelli sopra le trappole sono raggiungibili da terra.
     for(const h of hazards)hook(h.x+Math.floor(h.w/2),h.y-int(234,258));
     const ceiling=Math.min(...hooks.map(p=>p.y), ...platforms.map(p=>p.y-(p.amp||0)))-340;
-    const weapons=weaponStands({platforms,checkpoints},{seed,level,master});
+    const weapons=weaponStands({platforms,enemies},{level,path,sprint});
     return {width,spawn:{x:145,y:platforms[0].y},exit:{x:width-92,y:prev.y},weapons,
       platforms,enemies,items,hazards,checkpoints,ladders,hooks,secret,ceiling};
   }

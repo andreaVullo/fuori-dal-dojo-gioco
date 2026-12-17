@@ -475,7 +475,7 @@ h1{
 }
 #locker h2,#locker .button,#kitCombo,#families button{font-family:Arcade,monospace}
 #locker h2{font-size:clamp(14px,min(3vw,4dvh),28px)}
-#families{width:100%;display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+#families{width:100%;display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
 #families button{border:2px solid #6f5885;background:#2c1a41;color:#efe3d5;font-size:clamp(10px,min(1.45vw,1.9dvh),15px);height:clamp(32px,5.6dvh,50px)}
 #families button[aria-pressed=true]{color:#fffde6;border-color:#ffe38e;background:linear-gradient(#e85424,#9b1328);box-shadow:inset 0 -3px #711327}
 #kitGrid{width:100%;display:grid;grid-template-columns:1fr 1.1fr;gap:3%}

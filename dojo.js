@@ -87,11 +87,20 @@
   function top(entries,mode,seed,fast){
     const all=entries.filter(a=>category(a)===mode && (seed===''||seed===code(a.seed))&&(!fast||a.won));
     all.sort(fast?(a,b)=>a.seconds-b.seconds||points(a,b):points);
-    return all.slice(0,10);
+    // Un piazzamento per profilo GitHub dopo aver applicato i filtri.
+    const seen=new Set(),top=[];
+    for(const entry of all){
+      if(entry.account&&seen.has(entry.account))continue;
+      if(entry.account)seen.add(entry.account);
+      top.push(entry);
+      if(top.length===10)break;
+    }
+    return top;
   }
   function add(entries,g,alias){
     const r=g.run;
     const item={name:alias.trim().slice(0,14),master:!!r.master,sprint:r.sprint||0,seed:r.seed,score:r.score,kills:r.kills,seconds:Math.ceil(r.seconds*100)/100,grade:grade(g),won:g.state==='won',date:Date.now()};
+    item.path=r.path||'hand';
     if(item.won&&item.sprint)item.trace=g.trace;
     // Conserva sia i record di punteggio sia i tempi, anche alla rotazione delle mappe.
     const all=[item,...entries];

@@ -32,35 +32,86 @@
   const dashCost=10,glideRate=12,glideDelay=.18;
   const py=(p,t)=>p.kind==='moving'?p.y+p.amp*Math.sin(t*p.speed+p.phase):p.y;
   const inventory=()=>({sword:[],bow:[],spear:[]});
-  function fresh(seed) {
+  const styles=['sword','bow','spear','hand'];
+  function fresh(seed,path='sword') {
     return {seed:seed>>>0,level:1,score:0,coins:0,hp:100,max:100,ki:50,lives:2,scrolls:0,kills:0,bestCombo:0,relics:[],seconds:0,loot:0,training:0,
       master:false,parries:0,charged:0,elites:0,falls:0,hitsTaken:0,
-      weapons:inventory(),equip:{family:'hand',tier:1,dogi:0,hair:0,mark:0}};
+      path:styles.includes(path)?path:'sword',weapons:inventory(),equip:{family:'hand',tier:1,back:null,dogi:0,hair:0,mark:0}};
   }
   // Le armi appartengono alla scalata. Vestiti e acconciatura sono
   // preferenze permanenti, gestite separatamente dal profilo.
-  function equip(g,kit) {
+  function owned(run,item){
+    return !!item&&item.family!=='hand'&&styles.includes(item.family)&&
+      Number.isInteger(item.tier)&&item.tier>=1&&item.tier<=10&&
+      !!run.weapons?.[item.family]?.includes(item.tier);
+  }
+  function equip(g,kit,keepInput=false) {
     const {p,run}=g;
-    if(kit.family!=='hand'&&!run.weapons?.[kit.family]?.includes(kit.tier))return false;
-    if(kit.family!==run.equip?.family||kit.tier!==run.equip?.tier){
-      p.chain=p.chainTime=p.wantTime=0;p.chainText='';p.inputs=[];
+    const old=run.equip;
+    const next={...old,...kit,back:null};
+    if(next.family==='hand'){
+      next.tier=1;
+      const weapon=owned(run,kit.back)?kit.back:owned(run,old)?old:old?.back;
+      if(owned(run,weapon))next.back={family:weapon.family,tier:weapon.tier};
+    }else if(!owned(run,next))return false;
+    if(next.family!==old?.family||next.tier!==old?.tier){
+      p.chain=p.chainTime=0;p.chainText='';p.pendingSheathe=false;
+      if(!keepInput){p.wantTime=0;p.inputs=[]}
       if(p.attack?.key!=='wave')p.attack=null;
     }
-    run.equip={...run.equip,...kit};
+    run.equip=next;
     return true;
   }
+  // La schiena contiene un riferimento all'arma nello zaino. Riporla
+  // non trasferisce né consuma l'oggetto e lascia intatto il costume.
+  function flushSheathe(g,emit){
+    const {p,run}=g;
+    if(!p.pendingSheathe||p.attack||g.freeze>0)return;
+    p.pendingSheathe=false;
+    const current=run.equip;
+    const next=current.family==='hand'?current.back:{family:'hand',tier:1};
+    if(next&&equip(g,next,true))emit('sheathe',run.equip);
+  }
+  function sheathe(g,emit=()=>{}){
+    const {p,run}=g,current=run.equip;
+    if(g.tutorial||!owned(run,current?.family==='hand'?current.back:current))return false;
+    p.pendingSheathe=!p.pendingSheathe;
+    flushSheathe(g,emit);
+    return true;
+  }
+  function refreshStands({run,w}){
+    w.weapons=DojoWorld.weaponStands(w,run);
+    for(const item of w.weapons)item.taken=run.weapons[item.family].includes(item.tier);
+  }
   function restoreWeapons(g) {
-    const {run,w}=g;
+    const {run,w,p}=g;
     run.weapons ||= inventory();
+    p.aimUp=false;
+    if(!styles.includes(run.path)){
+      // Si può riprendere anche una partita con i vecchi tre piedistalli.
+      // Il giocatore conserva l'inventario già conquistato e prosegue
+      // nella scuola dell'arma impugnata o della più avanzata nello zaino.
+      const family=run.equip?.family;
+      const found=styles.filter(k=>run.weapons[k]?.length);
+      found.sort((a,b)=>Math.max(...run.weapons[b])-Math.max(...run.weapons[a]));
+      run.path=family!=='hand'&&styles.includes(family)?family:found[0]||'sword';
+    }
     if(!w.weapons){
-      w.weapons=DojoWorld.weaponStands(w,run);
       // Nel formato precedente la prima moneta occupava il posto del supporto.
       for(const [i,x] of [226,274,322,370].entries()){
         const coin=w.items[i];
         if(coin?.kind==='coin'&&coin.x===x)coin.x=283+i*38;
       }
     }
+    refreshStands(g);
+    if(!w.weapons.length)p.pendingWeapon=false;
     if(!run.equip||!equip(g,run.equip))equip(g,{family:'hand',tier:1});
+    // Nei vecchi salvataggi il karate lasciava l'arma nello zaino.
+    // Consenti di estrarla al volo sin dalla prima ripresa.
+    if(run.equip.family==='hand'&&!run.equip.back&&run.weapons[run.path]?.length){
+      const last={family:run.path,tier:Math.max(...run.weapons[run.path])};
+      if(owned(run,last))run.equip.back=last;
+    }
   }
   function weaponNear(g){
     const {p,w}=g;
@@ -70,12 +121,12 @@
     return item&&!ladderNear(g)&&!hookNear(g)?item:null;
   }
   function stage(run) {
-    const w=DojoWorld.generate(run.seed,run.level,run.master);
+    const w=DojoWorld.generate(run.seed,run.level,run.master,run.path,run.sprint);
     const lv=run.level;
     const player={...w.spawn,vx:0,vy:0,dir:1,on:0,safeX:w.spawn.x,safeY:w.spawn.y,
       dodge:0,dash:0,inv:0,stun:0,air:0,guard:false,attack:null,magnet:0,shield:0,rage:0,combo:0,chain:0,comboTime:0,walk:0,buffer:0,step:0,
       sprint:0,charge:0,lift:0,hook:null,ladder:null,flip:0,flipDir:1,launch:0,burn:0,chainText:'',inputs:[],
-      jumpAt:0,glide:0,glideTime:0,crouch:false,aimUp:false};
+      jumpAt:0,glide:0,glideTime:0,crouch:false,aimUp:false,pendingSheathe:false};
     for (const [i,e] of w.enemies.entries()){
       const base=e.boss?162+lv*31:({kitsune:41,tengu:53,tora:59,maschera:45}[e.kind]+lv*4);
       const hp=Math.round(base*(e.elite?1.32:1)*(run.master?1.18:1));
@@ -188,14 +239,14 @@
   }
   // Conserva anche le sequenze rapide da sei tasti durante la pausa d'impatto.
   // La guardia svuota la coda e l'onda la sostituisce.
-  function remember(p,pressed,held){
+  function remember(p,pressed){
     const queue=p.inputs||=[];
     if(pressed.guard||pressed.down)queue.length=0;
     for(const key of ['wave','kick','punch']){
       if(!pressed[key])continue;
       if(key==='wave')queue.length=0;
       if(queue.length<(p.attack?.family==='hand'?2:5)){
-        queue.push({key,up:!!(held.up||pressed.up)});
+        queue.push({key});
       }
       p.wantTime=Math.max(.24,(p.attack?p.attack.duration-p.attack.t:0)+.16);
       break;
@@ -207,12 +258,13 @@
     // Il tempo per la classifica include le pause d'impatto, mentre
     // il tempo della fisica e dei pericoli rimane fermo in quei frame.
     g.run.seconds+=dt;
+    if(pressed.sheathe)sheathe(g,emit);
     if(g.freeze>0){
       g.freeze-=dt;
-      if(pressed.jump)g.p.buffer=.13;
+      if(pressed.jump)g.p.buffer=Math.max(.154,g.p.dash+.06);
       if(pressed.dash||pressed.dashDir){g.p.dashBuffer=.13;g.p.dashTarget=pressed.dashDir||0}
       for(const k of ['climb','up','down','guard'])if(pressed[k])(g.p.queued||={})[k]=true;
-      remember(g.p,pressed,held);
+      remember(g.p,pressed);
       return;
     }
     const {w,p,run:r}=g;
@@ -240,7 +292,7 @@
     function interrupt(){
       const reserved=refund();
       if(reserved)ki(reserved);
-      p.crouch=p.aimUp=false;
+      p.crouch=false;p.counter=0;
       p.jumpAt=p.glide=p.glideTime=0;
       p.charge=0;p.attack=null;p.chainTime=p.chain=0;p.chainText='';p.inputs=[];
     }
@@ -254,7 +306,7 @@
       emit('respawn');
     }
     function parry(source,gain){
-      ki(gain);r.parries++;
+      ki(gain);r.parries++;p.counter=.9;
       // Si può continuare a difendersi, ma tenere vivo lo stesso
       // avversario oltre tre parate non moltiplica i punti all'infinito.
       source.counters=(source.counters||0)+1;
@@ -303,7 +355,13 @@
       }
       p.combo++;p.comboTime=1.65;
       r.bestCombo=Math.max(p.combo,r.bestCombo);
-      const n=Math.round(amount*(1+.07*r.training)*(has(g,'fist')?1.2:1)*(p.rage?1.7:1)*(has(g,'fang')&&p.combo%3===0?2:1));
+      const counter=p.counter>0&&technique;
+      if(counter){
+        p.counter=0;
+        pop(p.x,p.y-115,'CONTRATTACCO','#7affef');
+        vfx(p.x,p.y-47,'power',p.dir);
+      }
+      const n=Math.round(amount*(1+.07*r.training)*(has(g,'fist')?1.2:1)*(p.rage?1.7:1)*(has(g,'fang')&&p.combo%3===0?2:1)*(counter?1.35:1));
       // Anche una super onda con danno critico lascia spazio alla risposta
       // dell'Oni. Ogni fascia di energia ha un attacco e un ritmo propri.
       const threshold=!e.boss?0:Math.ceil(e.max*([0,.65,.30,0][e.bossPhase]));
@@ -336,6 +394,14 @@
         r.score+=e.boss?1500:e.elite?550:250;
         if(e.boss)g.projectiles=g.projectiles.filter(q=>q.owner!==e.id);
         sfx('ko');if(has(g,'lotus'))heal(5);
+        if(e.id===0&&!g.tutorial&&(r.level===1||r.sprint)){
+          refreshStands(g);
+          const item=w.weapons[0];
+          if(item&&!item.taken){
+            vfx(item.x,item.y-36,'power');
+            emit('reveal',{family:item.family,tier:item.tier});
+          }
+        }
         w.items.push({x:e.x,y:e.y-44,kind:'coin',value:e.boss?8:e.elite?6:2});
         if(!e.boss && random(g)<.15)w.items.push({x:e.x+36,y:e.y-40,kind:'heart'});
         if(g.defeated===10)toast('Portale aperto!','gate');
@@ -392,6 +458,16 @@
       }
       vfx(item.x,item.y,'pickup');
     }
+    function takeWeapon(item){
+      const {family,tier}=item;
+      const found=r.weapons[family];
+      if(!found.includes(tier))found.push(tier);
+      item.taken=true;p.pendingWeapon=false;
+      if(r.equip?.family==='hand'&&r.equip.back?.family===family){
+        r.equip={...r.equip,back:{family,tier}};
+      }else equip(g,{family,tier});
+      sfx('power');vfx(item.x,item.y-36,'pickup');emit('weapon',item);
+    }
     function open(o){
       o.used=true;r.loot++;
       const chest=o.kind==='chest';
@@ -406,15 +482,15 @@
     const crouching=()=>!!held.down&&w.platforms[p.on]?.kind==='ground'&&
       !p.guard&&!p.attack&&!p.stun&&!p.dash;
     p.glide=0;
-    dec(p,['burn','inv','stun','dash','dodge','magnet','rage','shield','buffer','dashBuffer','coyote','comboTime','land','parry','drop','chainTime','wantTime','lift','launch','gripTime'],dt);
+    dec(p,['burn','inv','stun','dash','dodge','magnet','rage','shield','buffer','dashBuffer','coyote','comboTime','land','parry','counter','drop','chainTime','wantTime','lift','launch','gripTime'],dt);
     if(p.flip>0 && (p.flip+=dt/.43)>=1)p.flip=0;
     if(!p.comboTime)p.combo=0;
     if(!p.chainTime){p.chain=0;p.chainText=''}
     if(!held.wave)p.waveLock=false;
-    if(pressed.jump)p.buffer=.154;
+    if(pressed.jump)p.buffer=Math.max(.154,p.dash+.06);
     if(pressed.dash||pressed.dashDir){p.dashBuffer=.13;p.dashTarget=pressed.dashDir||0}
     if(!p.wantTime&&p.inputs?.length)p.inputs.length=0;
-    remember(p,pressed,held);
+    remember(p,pressed);
     for(const [index,f] of w.platforms.entries()){
       if(f.bounce>0)f.bounce=Math.max(0,f.bounce-dt);
       if(f.reset>0)f.reset=Math.max(0,f.reset-dt);
@@ -433,6 +509,22 @@
       const f=w.platforms[p.on];
       if(f.broken>0||!inside(p.x,f,11)){p.on=-1;p.coyote=.105}
       else p.y=py(f,g.t);
+    }
+    // Durante il rientro dell'ultimo colpo si può già chiudere la
+    // guardia. Una combo inserita a mano riparte prima dell'autoattacco.
+    const active=p.attack;
+    if(active?.family&&active.started&&active.pulse===active.count-1){
+      const last=active.impact+active.pulse*active.spacing;
+      const progress=(active.t-last)/(active.duration-last);
+      if((held.guard&&progress>=.4)||(active.link&&!p.pendingSheathe&&p.inputs.length&&progress>=.73))p.attack=null;
+    }
+    flushSheathe(g,emit);
+    // Non perdere un potenziamento se si attraversa il supporto mentre
+    // si sta tirando una freccia o caricando l'onda. Finisci prima la posa.
+    if(p.pendingWeapon&&!p.attack&&!p.stun&&!g.tutorial){
+      const item=w.weapons?.[0];
+      if(item&&!item.taken)takeWeapon(item);
+      else p.pendingWeapon=false;
     }
     if(!p.stun&&!p.dash){
       // Prima di lasciare una scala o una fune verifica che lo scatto
@@ -465,12 +557,7 @@
       }else if(pressed.down&&floor&&floor.kind!=='ground'){
         p.drop=.12;p.on=-1;p.y+=5;p.vy=123;p.buffer=0;p.guard=false;p.lift=0;
       }else if(pickup){
-        const {family,tier}=pickup;
-        const found=r.weapons[family];
-        if(!found.includes(tier))found.push(tier);
-        pickup.taken=true;
-        equip(g,{family,tier});
-        sfx('power');vfx(pickup.x,pickup.y-36,'pickup');emit('weapon',pickup);
+        takeWeapon(pickup);
       }else if((pressed.climb||(pressed.up&&!p.attack&&!p.inputs.length&&!held.punch&&!held.kick&&!held.wave))&&!p.buffer){
         const ladder=ladderNear(g);
         const anchor=!ladder&&hookNear(g);
@@ -492,7 +579,14 @@
       p.guard=!!held.guard&&!p.attack;
       if(!p.guard)p.parry=0;
       else if(pressed.guard)p.parry=.19;
-      if(p.buffer>0){
+      // Negli ultimi 50 ms prima di toccare una pedana, prenota lo
+      // stacco da terra anziché consumare il doppio salto per pochi pixel.
+      const landing=p.buffer>0&&p.on<0&&!p.drop&&p.vy>80&&w.platforms.some(f=>{
+        const dy=py(f,g.t)-p.y;
+        return !f.broken&&dy>=0&&dy<=Math.min(30,p.vy*.05+1)&&inside(p.x+p.vx*.05,f,7);
+      });
+      if(p.buffer>0&&p.dashBuffer>0&&!p.dodge)p.buffer=.226;
+      else if(p.buffer>0&&!landing){
         const floor=w.platforms[p.on];
         if(held.down&&floor&&floor.kind!=='ground'){
           p.drop=.145;p.on=-1;p.y+=5;p.buffer=0;p.guard=false;
@@ -512,7 +606,7 @@
       }
       if(!p.guard&&!p.attack&&!p.dash){
         // I salvataggi precedenti conservavano il solo nome del tasto.
-        const queued=p.inputs.shift(),up=!!(held.up||queued?.up);
+        const queued=p.inputs.shift();
         let key=queued?.key||queued||(held.wave&&!p.waveLock?'wave':held.kick?'kick':held.punch?'punch':'');
         if(key==='wave')p.waveLock=true;
         if(key==='wave' && r.ki<waveCost(g)){
@@ -520,19 +614,26 @@
         }
         if(key){
           p.wantTime=0;
-          const target=nearest(g);
-          if(!move && target.hp && Math.abs(target.x-p.x)<146)p.dir=sign(target.x-p.x);
+          // A distanza ravvicinata la rotazione segue il rivale in
+          // portata, ignorando quelli sotto un ponte o sopra la torre.
+          let target=null,reach=146;
+          for(const e of w.enemies){
+            const dx=e.x-p.x,d=Math.abs(dx);
+            if(!e.hp||d>=reach||Math.abs(e.y-p.y)>180||move&&dx*p.dir< -18)continue;
+            target=e;reach=d;
+          }
+          if(!move&&target&&reach>4)p.dir=sign(target.x-p.x);
           const wave=key==='wave';
           if(!wave&&window.Tecniche){
             const previous=p.chainTime&&p.chain>0?p.chainText:'';
-            const a=p.attack=Tecniche.attack(r.equip,previous,key,p.on<0,up);
+            const a=p.attack=Tecniche.attack(r.equip,previous,key,p.on<0,target&&p.y-target.y>54);
             p.chainText=a.code;p.chain=a.link?a.code.length:0;
             p.chainTime=a.duration+.39;
             if(a.signature||a.ultimate)sfx('combo');
           }else{
             const heavy=key==='kick'||p.chain===2||wave;
             p.attack={key,t:0,hits:[],heavy,impact:wave?.75:heavy?.12:.061,duration:wave?1.05:heavy?.375:.243,
-              manualUp:up,aim:up?(window.Tecniche?.highAim??-.65):0};
+              aim:0};
             if(!wave){p.chain=heavy?0:p.chain+1;p.chainTime=.58}
             else{ki(-waveCost(g));p.chainTime=p.chain=0;p.chainText=''}
           }
@@ -572,7 +673,7 @@
       if(!full&&p.sprint>=1){sfx('sprint');vfx(p.x,p.y-26,'sprint',p.dir)}
       const max=(332+103*p.sprint)*(has(g,'boots')?1.13:1);
       const target=move*max*(brace?.32:p.attack&&p.on>=0?.58:1);
-      const accel=ice?(!move?1120:2450):floor?(move?4160:5200):2910;
+      const accel=ice?(!move?1120:2450):floor?(move?4160:5200):move*p.vx<0?3780:move?2910:3360;
       // Lasciando il comando si frena prima, per atterrare sulla pedana
       // vicina. La direzione mantenuta allunga il lancio oltre il vuoto.
       const glide=p.launch && (move?p.vx*move>0:p.launch>.21) && Math.abs(p.vx)>Math.abs(target);
@@ -600,7 +701,13 @@
       }
       if(!p.glide){
         p.glideTime=0;
-        if(!p.dash)p.vy=Math.min(1050,p.vy+dt*(p.lift?1040:p.vy>0?1740:1580));
+        if(!p.dash){
+          const dive=held.down&&p.vy>=0&&p.on<0&&!p.drop&&!p.stun&&!held.guard;
+          // S comprime la discesa. I primi metri della caduta da una
+          // pedana attraversabile conservano la velocità normale.
+          if(dive)p.vy=Math.max(300,p.vy);
+          p.vy=Math.min(1050,p.vy+dt*(dive?2820:p.lift?1040:p.vy>0?1740:1580));
+        }
       }
       p.y+=p.vy*dt;
     }
@@ -627,9 +734,17 @@
         }
       }
     }
-    if(prevOn>=0 && p.on<0 && !p.drop)p.coyote=.103;
+    if(prevOn>=0 && p.on<0 && !p.drop)p.coyote=Math.max(.12,p.dash+.06);
     p.crouch=crouching();
-    p.aimUp=!!held.up&&!blocking&&!p.attack&&!p.stun&&!p.dash&&!p.hook&&!p.ladder&&!p.glide;
+    // Solo il contatto col piedistallo, mai il semplice caricamento del
+    // livello, equipaggia l'arma. Saltandolo si può continuare a mani nude.
+    if(!g.tutorial&&p.on===0&&!p.stun){
+      const stand=w.weapons?.[0];
+      if(stand&&!stand.taken&&Math.abs(stand.x-p.x)<=27&&Math.abs(stand.y-p.y)<=4){
+        if(p.attack)p.pendingWeapon=true;
+        else takeWeapon(stand);
+      }
+    }
     if(p.y>580)hurt(16,0,null,true);
     for(const h of w.hazards)if((h.kind==='spikes'||fireOn(g,h))&&p.x>h.x-13&&p.x<h.x+h.w+13&&p.y>h.y-26&&p.y<h.y+25)hurt(14,-p.dir,null,false,h.kind==='fire');
     if(g.state!=='play')return;
@@ -638,7 +753,7 @@
       a.t+=dt;
       if(a.shot&&a.pulse<a.count-1)a.aim=Tecniche.aim(g,a);
       if(a.key==='wave'&&!a.started){
-        if(held.up){a.manualUp=true;a.aim=window.Tecniche?.highAim??-.65}
+        if(window.Tecniche)a.aim=Tecniche.aim(g,a);
         // Una pressione breve conserva l'attacco rapido. Tenendo il
         // pulsante l'onda si espande ed esce da sola a piena carica.
         if(!held.wave)a.impact=Math.min(a.impact,Math.max(.115,a.t));
@@ -692,7 +807,7 @@
           if(dx>=-(a.back||23)&&dx<reach&&Math.abs(o.y-p.y)<55)open(o);
         }
       }
-      if(a.t>=a.duration)p.attack=null;
+      if(a.t>=a.duration){p.attack=null;flushSheathe(g,emit)}
     }
     for(const o of w.items){
       if(o.used || Math.abs(o.x-p.x)>300 || ['crate','chest'].includes(o.kind))continue;
@@ -882,5 +997,5 @@
     }
   }
   function fireOn(g,h){return (g.t+h.x*.1)%2.55<1.38}
-  window.Kumite={levels,names,relics,labels,guardians,fresh,stage,shop,price,next,tick,nearest,py,fireOn,waveCost,dashCost,glideRate,hookNear,ladderNear,hookReach,weaponNear,equip,restoreWeapons};
+  window.Kumite={levels,names,relics,labels,guardians,fresh,stage,shop,price,next,tick,nearest,py,fireOn,waveCost,dashCost,glideRate,hookNear,ladderNear,hookReach,weaponNear,equip,sheathe,restoreWeapons};
 })();

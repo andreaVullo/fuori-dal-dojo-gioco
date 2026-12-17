@@ -83,10 +83,6 @@
     }else if(p.glide){
       key='volo';i=family?family+2:p.glide<.48?2:p.glide<.92?0:1;
       dy=still.matches?0:sin(t*7)*1.8;
-    }else if(p.aimUp){
-      if(type==='hand'){key='basso';i=4}
-      else if(type==='sword'){key='basso';i=5}
-      else i=4;
     }else if(airborne||p.dash||Math.abs(p.vx)>20){
       if(!family){
         key='corsa';
@@ -116,7 +112,7 @@
       if(key==='basso'){angle=-.066;slide+=1}
       if(key==='lancia'&&i===3)slide=44;
     }else if(type==='bow'){
-      angle=draw||a?.shot&&i!==0?a.aim||0:p.aimUp?-.65:key==='basso'?1.04:
+      angle=draw||a?.shot&&i!==0?a.aim||0:key==='basso'?1.04:
         key==='passo'||i===5?.82:.18;
     }
     return {key,i,cx,cy,scale,dy,angle,slide,gx,gy,second,phase,pulse,draw,back};
@@ -134,12 +130,82 @@
     c.drawImage(im,left,top,w,h,(left-cx)*scale,(top-cy)*scale+dy,w*scale,h*scale);
     c.restore();
   }
-  function carry(c,images,eq,x=-10,y=-57,angle=-1.05){
-    if(!eq.family||eq.family==='hand')return;
-    c.save();c.translate(x,y);
-    c.rotate(eq.family==='bow'?angle+PI/2:angle);
-    if(eq.family==='spear')c.translate(-19,0);
-    Armeria.sprite(c,images.armi,eq.family,eq.tier,0);c.restore();
+  // Appoggio fra scapola e spalla, in coordinate della posa. Il terzo
+  // valore è l'asse dal fianco alla spalla. La planata usa anche il dislivello
+  // del singolo fotogramma, le acrobazie il perno della fune o della capriola.
+  const straps={
+    karate:[[-18,-67,-2.16],[-16,-68,-2.13],[-10,-66,-2.07],
+      [-20,-65,-2.24],[-17,-70,-2.18],[-13,-49,-2.25]],
+    protagonista:[[-17,-67,-2.16],[-18,-68,-2.15],[-21,-71,-2.24],
+      [-13,-69,-2.16],[-19,-68,-2.65],[-10,-70,-2.04]],
+    corsa:[[-4,-66,-2.07],[-5,-71,-2.08],[2,-71,-2.05],
+      [-10,-59,-2.21],[-9,-72,-2.06],[-11,-45,-2.25]],
+    basso:[[-8,-42,-2.4],null,null,null,[-4,-68,-2.19]],
+    volo:[[-6,-75,-2.38],[1,-71,-2.70],[-7,-75,-2.38]],
+    acrobazie:[[-21,-13,-2.07],[-21,-14,-2.09],[-23,-15,-2.03],
+      [0,-70,-2.36],[0,-71,-2.36],[-16,44,-2.13]]
+  };
+  function binding(c,x,y,width){
+    c.fillStyle='#160d24';c.fillRect(x-3,y-width/2-1,6,width+2);
+    c.fillStyle='#853d2f';c.fillRect(x-2,y-width/2,4,width);
+    c.fillStyle='#df9152';c.fillRect(x-2,y-width/2,1,width);
+    c.fillStyle='#ffcf80';c.fillRect(x-1,y-1,2,2);
+  }
+  // La guaina segue il fianco. Solo l'impugnatura e la guardia della
+  // spada originale restano fuori dall'imboccatura del fodero.
+  function scabbard(c,images,tier,t){
+    c.rotate(PI);
+    c.translate(-24,0);
+    const color=Armeria.colors[tier-1],thickness=tier<3?3:tier<7?4:5;
+    const bend=tier===4?4:1.5;
+    const curve=(width,col,offset)=>{
+      c.beginPath();c.moveTo(7,offset);c.quadraticCurveTo(39,offset+bend,65,offset);
+      c.lineWidth=width;c.strokeStyle=col;c.stroke();
+    };
+    c.lineCap='round';
+    curve(2*thickness+2,'#130d23',0);
+    curve(2*thickness,tier===1?'#73372b':'#35213c',0);
+    curve(1.3,color,-thickness+1);
+    curve(1.2,'#190f22',thickness-1);
+    for(const x of [9,62]){
+      c.fillStyle='#9b5736';c.fillRect(x,-thickness,4,2*thickness+1);
+      c.fillStyle='#ffd185';c.fillRect(x+1,-thickness,1.5,2*thickness);
+    }
+    c.save();c.beginPath();c.rect(-25,-20,tier===1?32:37,40);c.clip();
+    Armeria.sprite(c,images.armi,'sword',tier,t,null,true);c.restore();
+    binding(c,21,1,2*thickness+1);binding(c,44,1,2*thickness+1);
+  }
+  function carry(c,images,eq,key,index,t=0,dy=0){
+    const stored=eq.family==='hand'?eq.back:eq;
+    if(!stored)return;
+    const {family,tier}=stored;
+    const [x,y,theta]=straps[key]?.[index]||straps[key]?.[0]||straps.karate[0];
+    const bow=family==='bow',spear=family==='spear';
+    const k=bow?.93:spear?.88:.95;
+    c.save();c.translate(x,y+dy);
+    c.rotate(theta+(bow?-.09:spear?-.16:key==='acrobazie'?0:-.14));c.scale(k,k);
+    if(family==='sword')scabbard(c,images,tier,t);
+    else if(bow){
+      // Faretra in cuoio sotto l’impugnatura. Corda dal lato del corpo.
+      c.fillStyle='#170f1c';c.fillRect(-31,-5,42,10);
+      c.fillStyle='#78322a';c.fillRect(-30,-4,40,8);
+      c.fillStyle='#be6834';c.fillRect(-30,-3,40,2);
+      for(const [length,side] of [[35,-3],[31,0],[37,3]]){
+        c.fillStyle='#190d1f';c.fillRect(9,side-1,length-8,3);
+        c.fillStyle='#ffdda2';c.fillRect(9,side,length-9,1);
+        c.fillStyle=Armeria.colors[tier-1];c.fillRect(length-7,side-1,6,2);
+      }
+      binding(c,9,0,9);
+      c.save();c.translate(-5,-7);c.rotate(-PI/2);
+      Armeria.sprite(c,images.armi,family,tier,t,null,true);c.restore();
+      binding(c,-4,-5,9);
+    }else{
+      // Punta in alto. Due passanti tengono l’asta aderente al dorso.
+      c.save();c.translate(-27,0);
+      Armeria.sprite(c,images.armi,family,tier,t,null,true);c.restore();
+      binding(c,1,0,5);binding(c,-23,0,5);
+    }
+    c.restore();
   }
   function weapon(c,images,eq,m,t){
     const {gx,gy,angle,second,slide}=m;
@@ -204,7 +270,7 @@
   function draw(c,images,eq,p,t){
     const m=motion(eq,p,t);
     const im=Vesti.sheet(m.key,Obi.sheet(m.key,images[m.key]),eq);
-    if(m.back)carry(c,images,eq);
+    if(m.back||eq.family==='hand'&&eq.back)carry(c,images,eq,m.key,m.i,t,m.dy);
     trail(c,eq,p,t,m);
     frame(c,im,m);
     if(!m.back&&eq.family&&eq.family!=='hand')weapon(c,images,eq,m,t);

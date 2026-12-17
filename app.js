@@ -2,7 +2,7 @@
   'use strict';
   const $=id=>document.getElementById(id);
   const K=window.Kumite, A=window.DojoAudio;
-  const keys={ArrowLeft:'left',ArrowRight:'right',KeyA:'left',KeyD:'right',KeyS:'down',KeyF:'guard',ArrowDown:'down',KeyW:'up',ArrowUp:'up',KeyE:'climb',Space:'jump',ShiftLeft:'dash',ShiftRight:'dash',KeyJ:'punch',KeyK:'kick',KeyL:'wave'};
+  const keys={ArrowLeft:'left',ArrowRight:'right',KeyA:'left',KeyD:'right',KeyS:'down',KeyF:'guard',ArrowDown:'down',KeyW:'jump',ArrowUp:'jump',KeyE:'climb',KeyR:'sheathe',Space:'jump',ShiftLeft:'dash',ShiftRight:'dash',KeyJ:'punch',KeyK:'kick',KeyL:'wave'};
   const digits=n=>String(n).padStart(6,'0');
   const storage='fuoridaldojo.gioco.demo.1.';
   const D=window.Dojo;
@@ -14,18 +14,24 @@
   let muted=read('muted')==='1',record=Number(read('best'))||0;
   let best=Math.max(0,Math.min(11,Number(read('belt'))||0));
   let board=[],lastEntry,prior='menu',matchOrigin='menu',pending,showBoss=false,rankTime=0;
+  let online=true,updating=false,offline=false,ticket=null,lastFetch=0;
+  const rowsShown=()=>online?Classifica.rows:board;
+  try{
+    const request=JSON.parse(read('pendingScore'));
+    if(request&&Classifica.submission(request))ticket=request;
+  }catch{}
   let rival=null,kitOrigin='menu',nextExercise=null,portraitKey='',trainingSeen=read('tutorial')==='1';
   let kit=Armeria.clean(null);
   try{kit=Armeria.clean(JSON.parse(read('kit')))}catch{}
   function worn(r){
     if(!r)return kit;
-    return Armeria.clean({...kit,family:r.equip.family,tier:r.equip.tier},r.weapons);
+    return Armeria.clean({...kit,family:r.equip.family,tier:r.equip.tier,back:r.equip.back},r.weapons);
   }
   function openKit(){
     if(!ready||g?.tutorial)return;
     kitOrigin=screen;
-    const r=(g||saved)?.run;
-    view('locker');Armeria.show(worn(r),r);
+    const state=g||saved,r=state?.run;
+    view('locker');Armeria.show(worn(r),r,!!state?.w.weapons?.length);
   }
   function applyKit(){
     const selection=Armeria.kit();
@@ -167,7 +173,8 @@
     Obi.set(saved?D.grade(saved):best);D.belt($('bestBelt'),best);
     $('new').hidden=!saved;
     document.body.classList.toggle('has-save',!!saved);
-    if(ready){$('play').disabled=false;set('playText',saved?'CONTINUA':'GIOCA')}
+    set('new','CONTINUA · LIV. '+(saved?.run.level||1));
+    if(ready){$('play').disabled=false;set('playText',saved?'RICOMINCIA':'GIOCA')}
     view('menu');resize();
   }
   function promotion(announce=false){
@@ -213,22 +220,32 @@
     });else enter();
   }
   function random(){return crypto.getRandomValues(new Uint32Array(1))[0]}
-  function start(seed=random(),master=false,sprint=0){
+  function start({seed,master,sprint,path}){
     if(!ready)return;
-    const r=K.fresh(seed);r.master=master&&best===11;
+    const r=K.fresh(seed,path);r.master=master&&best===11;
     if(sprint){
       r.sprint=r.level=sprint;r.startGrade=best;r.master=false;
       r.training=Math.floor(sprint/2);
     }
     run(K.stage(r),true);
   }
-  function requestStart(seed,master,sprint=0){
-    if(!saved||sprint){start(seed,master,sprint);return}
-    pending={seed,master};
-    set('confirmText','La partita salvata al livello '+saved.run.level+' sarà sostituita dalla nuova partita.');
+  function requestStart(seed,master=false,sprint=0){
+    if(!ready)return;
+    pending={seed,master,sprint,origin:screen};
+    showPaths();
+  }
+  function showPaths(){
+    view('path');
+    Via.show(pending.path,kit,pending.sprint||1,pending.sprint?best:pending.master?11:0);
+  }
+  function choosePath(path){
+    if(screen!=='path')return;
+    pending.path=path;
+    if(!saved||pending.sprint){start(pending);return}
+    set('confirmText','Riparti dal livello 1. Sostituirai il salvataggio del livello '+saved.run.level+'. Aspetto, cinture e record restano tuoi.');
     view('confirm');
   }
-  function play(){if(saved)run(JSON.parse(JSON.stringify(saved)));else start()}
+  function play(){requestStart(random())}
   function pause(){
     if(screen!=='game'||g?.tutorial)return;
     save();view('break');
@@ -284,7 +301,7 @@
     if(g.state==='shop'){view('shop');save();drawShop();return}
     const r=g.run,won=g.state==='won';
     if(!r.sprint){saved=null;write('game',null)}
-    $('entry').hidden=false;$('showScore').hidden=true;$('alias').value=read('alias')||'';
+    $('entry').hidden=false;$('alias').value=read('alias')||'';
     $('alias').setCustomValidity('');
     D.belt($('endBelt'),D.grade(g));set('endGrade',D.full(D.grade(g))+' · '+(r.sprint?(g.bonus?'Prova superata':'Prova mancata'):(r.medals||0)+'/10 prove'));
     if(!r.sprint&&r.score>record){record=r.score;write('best',record)}
@@ -293,18 +310,44 @@
     set('resultStats',info+' · '+D.precise(Math.ceil(r.seconds*100)/100)+' · Mappa '+D.code(r.seed));
     $('prize').hidden=!won;
     set('total',digits(r.score));set('kills',r.kills+(r.sprint?'/10':'/100'));set('chain','×'+r.bestCombo);set('seals',r.scrolls+(r.sprint?'/3':'/30'));
-    if(won&&!r.sprint)scene('ritorno',()=>view('result'));else view('result');
+    const showResult=()=>{view('result');podium();refreshBoard()};
+    if(won&&!r.sprint)scene('ritorno',showResult);else showResult();
+  }
+  function drawWeapon(icon,{family,tier}){
+    const c=icon.getContext('2d');
+    icon.width=icon.height=96;
+    c.save();c.imageSmoothingEnabled=false;
+    c.translate(family==='bow'?55:family==='spear'?30:22,family==='bow'?50:family==='spear'?64:72);
+    c.rotate(family==='bow'?.44:-.77);
+    const scale=family==='spear'?.91:family==='bow'?.97:1.41;
+    c.scale(scale,scale);c.shadowBlur=5;c.shadowColor=Armeria.colors[tier-1];
+    Armeria.sprite(c,Scene.images.armi,family,tier,g.t);c.restore();
   }
   function hud(){
     const {p,run:r}=g;
     $('keybar').hidden=r.level>1||!!g.tutorial;
-    const weapon=$('heldWeapon'),{family,tier}=r.equip;
-    if(weapon&&weapon.dataset.id!==family+tier){
-      weapon.dataset.id=family+tier;
-      weapon.hidden=family==='hand';
-      weapon.title=Armeria.names[family][tier-1];
-      weapon.style.color=Armeria.colors[tier-1];
-      weapon.textContent=weapon.hidden?'':({sword:'SPADA',bow:'ARCO',spear:'LANCIA'})[family]+' · '+tier;
+    const pad=document.body.classList.contains('playingPad');
+    const weapon=$('heldWeapon'),button=$('sheathe'),back=r.equip.back;
+    const {family,tier}=back||r.equip;
+    const wid=family+tier+!!back+pad+mobile;
+    if(weapon.dataset.id!==wid){
+      weapon.dataset.id=wid;
+      button.hidden=weapon.hidden=family==='hand';
+      if(!weapon.hidden){
+        const action=back?'Estrai':'Riponi',hotkey=pad?'R3':'R';
+        const name=Armeria.names[family][tier-1];
+        const stat=back?'KARATE':({sword:'SPADA',bow:'ARCO',spear:'LANCIA'})[family]+' · '+tier;
+        const label=action+' '+name+(mobile&&!pad?'':' ('+hotkey+')');
+        weapon.title=label;weapon.setAttribute('aria-label',label);
+        weapon.style.color=back?'#97ffe7':Armeria.colors[tier-1];
+        weapon.textContent=stat;
+        const hint=document.createElement('span');
+        hint.textContent=hotkey+' '+action;weapon.append(hint);
+        button.setAttribute('aria-label',label);
+        button.classList.toggle('stored',!!back);
+        button.querySelector('canvas').hidden=!back;
+        if(back)drawWeapon(button.querySelector('canvas'),back);
+      }
     }
     if(g.tutorial){
       set('exerciseText',Tutorial.hint(g));
@@ -315,9 +358,19 @@
     const n=D.grade(g),next=n===0?5:Math.min(100,n*10),base=n===1?5:n===0?0:(n-1)*10;
     $('gradeProgress').firstElementChild.style.width=(n===11||r.sprint?100:Math.max(0,Math.min(100,(r.kills-base)*100/(next-base))))+'%';
     $('gradeProgress').style.setProperty('--belt',Obi.color(n));
-    const pad=document.body.classList.contains('playingPad');
     const chain=p.chainTime&&p.chainText?p.chainText:'';
-    set('comboMoves',chain.split('').map(k=>pad?k==='J'?'X':'B':k).join(' › '));
+    const moves=$('comboMoves');
+    const label=p.attack?.ultimate?p.attack.name:pad?chain.replaceAll('J','X').replaceAll('K','B'):chain;
+    const icons=!!(mobile&&!pad&&!p.attack?.ultimate&&chain);
+    if(moves.dataset.label!==label+icons){
+      moves.dataset.label=label+icons;
+      if(icons)moves.replaceChildren(...chain.split('').map(k=>document.querySelector('[data-key='+(k==='J'?'punch':'kick')+'] svg').cloneNode(true)));
+      else moves.textContent=p.attack?.ultimate?label:label.split('').join(' › ');
+    }
+    if(chain){
+      $('comboMoves').classList.toggle('chiusa',!!p.attack?.finisher);
+      $('comboMoves').style.setProperty('--window',Math.min(1,p.chainTime/.39).toFixed(2));
+    }
     set('hpText',r.hp);set('kiText',Math.floor(r.ki));
     $('hp').style.transform='scaleX('+r.hp/r.max+')';
     $('ki').style.transform='scaleX('+r.ki/100+')';
@@ -366,15 +419,17 @@
       if(b.dataset.key==='wave')b.classList.toggle('cool',!wave);
       if(b.dataset.key==='dash')b.classList.toggle('cool',p.dodge>0||r.ki<K.dashCost);
     }
-    const buffs=['rage','shield','magnet','burn','stun'].filter(k=>p[k]>0&&!(k==='stun'&&p.burn));
-    const labels={rage:'Furia',shield:'Scudo',magnet:'Magnete',burn:'Fuoco',stun:'Stordito'};
+    const buffs=['counter','rage','shield','magnet','burn','stun'].filter(k=>p[k]>0&&!(k==='stun'&&p.burn));
+    const labels={counter:'Riposta +35%',rage:'Furia',shield:'Scudo',magnet:'Magnete',burn:'Fuoco',stun:'Stordito'};
     const id=buffs.map(k=>k+Math.ceil(p[k])).join();
     if($('buffs').dataset.id!==id){
       $('buffs').dataset.id=id;
       $('buffs').replaceChildren(...buffs.map(k=>{
         const el=document.createElement('span'),bad=k==='stun'||k==='burn';
         el.classList.toggle('negative',bad);
-        el.append(image(bad?k==='burn'?'rage':'lightning':k),labels[k]+(bad?'':' '+Math.ceil(p[k])+'s'));return el;
+        if(k==='counter'){el.className='riposte';el.append(image('fist'),labels.counter)}
+        else el.append(image(bad?k==='burn'?'rage':'lightning':k),labels[k]+(bad?'':' '+Math.ceil(p[k])+'s'));
+        return el;
       }));
     }
   }
@@ -385,9 +440,17 @@
       if(val&&!g.metBoss){g.metBoss=true;showBoss=true}
     }
     else if(type==='phase')A.phase(val);
-    else if(type==='weapon'){
-      const {family,tier}=val;
-      emit('toast',{text:Armeria.names[family][tier-1]+' · Liv. '+tier});
+    else if(type==='reveal'||type==='weapon'||type==='sheathe'){
+      const {family,tier}=val.back||val;
+      const title=Armeria.names[family][tier-1];
+      const school={sword:'spada',bow:'arco',spear:'lancia'}[family];
+      const text=type==='reveal'?'La via '+(family==='bow'?'dell’arco':'della '+school)+' · '+title:
+        type==='sheathe'&&val.back?'Karate · Arma sulla schiena':
+        title+' · Liv. '+tier+(g.run.equip.back?' · Riposta':'');
+      emit('toast',{text});
+      const icon=$('tipIcon');icon.hidden=false;drawWeapon(icon,{family,tier});
+      if(type==='reveal'){tipTime=3.2;A.sfx('belt')}
+      if(type==='sheathe'){tipTime=.9;A.sfx('select')}
       saveAge=3;
     }
     else if(type==='checkpoint')saveAge=3;
@@ -440,20 +503,71 @@
     set('milestone',best===0?'Parti dalla bianca. Dopo cinque vittorie ricevi la prima arancione. Ogni portale vale un altro grado.':best===11?'Shodan raggiunto. In Sfida puoi affrontare la modalità Maestro.':'Grado massimo · '+D.full(best)+'. Supera il portale '+best+' per ottenere il grado successivo.');
     view('belts');
   }
+  function podium(){
+    const top=D.top(Classifica.rows,D.category(g.run),'',false);
+    const text=offline?'Classifica offline':!Classifica.updated?'Classifica online…':
+      !top.length?'Nessun record online. Puoi essere il primo!':
+      'Record online · '+top[0].name+' · '+digits(top[0].score)+' pt';
+    set('podium',text);
+  }
+  function ticketSent(row){
+    return !!ticket&&ticket.name===row.name&&ticket.score===row.score&&ticket.seconds===row.seconds&&
+      ticket.seed===row.seed&&ticket.kills===row.kills&&ticket.path===row.path&&ticket.won===row.won&&D.category(ticket)===D.category(row);
+  }
+  async function refreshBoard(force=false){
+    if(updating)return;
+    updating=true;lastFetch=Date.now();
+    if(online&&screen==='board')standings();
+    try{await Classifica.load(force);offline=false}
+    catch{offline=true}
+    updating=false;
+    if(screen==='board'&&online){boardMaps();standings()}
+    if(screen==='result')podium();
+  }
+  function chooseBoard(global){
+    online=global;
+    $('global').setAttribute('aria-pressed',String(online));
+    $('device').setAttribute('aria-pressed',String(!online));
+    $('refresh').hidden=!online;
+    boardMaps();standings();
+    if(online)refreshBoard(!!ticket);
+  }
+  // Aggiorna al ritorno dal modulo e durante la consultazione. Nessuna
+  // richiesta periodica in partita o con la scheda in secondo piano.
+  function checkBoard(){
+    if(screen!=='board'||!online||document.hidden||updating)return;
+    if(Date.now()-lastFetch>(ticket?3000:90000))refreshBoard(!!ticket);
+  }
+  addEventListener('focus',checkBoard);
+  document.addEventListener('visibilitychange',checkBoard);
+  addEventListener('online',()=>{if(screen==='board'&&online||screen==='result')refreshBoard(true)});
+  setInterval(()=>{if(Date.now()-lastFetch>90000)checkBoard()},15000);
   function boardMaps(){
     const value=$('mapSelect').value;
-    const list=new Set(board.filter(row=>D.category(row)===$('mode').value).map(row=>D.code(row.seed)));
-    $('mapSelect').replaceChildren(new Option('Tutte le mappe',''),...[...list].map(m=>new Option(m,m)));
+    const list=new Set(rowsShown().filter(row=>D.category(row)===$('mode').value).map(row=>D.code(row.seed)));
+    $('mapSelect').replaceChildren(new Option('Ogni mappa',''),...[...list].map(m=>new Option(m,m)));
     if(list.has(value))$('mapSelect').value=value;
   }
   function standings(){
     const list=$('ranking'),mode=$('mode').value,race=$('order').value==='speed';
-    const rows=D.top(board,mode,$('mapSelect').value,race);
+    const rows=D.top(rowsShown(),mode,$('mapSelect').value,race);
     list.replaceChildren();
-    set('summaryScore',rows.length?'Top 10 locale · Seleziona un nome per ripetere la sfida':'Sul dispositivo · Record campagna '+digits(record)+' pt');
+    const sent=online&&Classifica.rows.some(ticketSent);
+    if(sent)write('pendingScore',null);
+    $('sendAgain').hidden=!online||!ticket||sent;
+    if(!$('sendAgain').hidden){
+      $('openTicket').href=Classifica.submission(ticket);
+      $('sendAgain').firstElementChild.textContent=ticket.name+' · '+ticket.score+' pt · Conferma nella nuova scheda e premi Aggiorna. ';
+    }
+    const status=updating?'Aggiorno la classifica…':offline?
+      (Classifica.limit>Date.now()?'Troppe richieste.':'Classifica non raggiungibile.')+(Classifica.updated?' Ultima classifica salvata.':' Riprova tra poco.'):
+      sent?'Punteggio pubblicato.':'Top 10 online · Il miglior risultato di ogni giocatore';
+    set('summaryScore',online?status:rows.length?'Top 10 locale · Seleziona un nome per ripetere la sfida':'Sul dispositivo · Record campagna '+digits(record)+' pt');
     if(!rows.length){
       const el=document.createElement('p');
-      el.textContent=race?'Completa il percorso e registra il tuo tempo.':mode==='master'?'Ottieni la cintura nera e completa una partita Maestro.':'La classifica è vuota. A fine partita inserisci il tuo nome e premi Registra.';
+      el.textContent=online&&!Classifica.updated?(updating?'Lettura dei punteggi online…':'I tuoi risultati sono disponibili su «Sul dispositivo».'):
+        race?'Completa il percorso e registra il tuo tempo.':mode==='master'?'Ottieni la cintura nera e completa una partita Maestro.':
+        online?'Nessun risultato per questa prova. A fine partita puoi pubblicare i tuoi punti anche se perdi.':'Inserisci il tuo nickname a fine partita e premi Salva qui.';
       list.append(el);return;
     }
     const header=document.createElement('div');
@@ -468,17 +582,17 @@
       cell(row,digits(v.score));cell(row,D.precise(v.seconds));
       cell(row,D.code(v.seed));
       row.title=v.kills+' vittorie · Sfida sulla mappa '+D.code(v.seed);
-      if(v===lastEntry)row.classList.add('latest');
+      if(v===lastEntry||ticketSent(v))row.classList.add('latest');
       row.onclick=()=>openMatch(v.seed,v.master,v.sprint);
       list.append(row);
     });
   }
-  function scores(){
+  function scores(global=true){
     prior=screen==='result'?'result':'menu';
     const current=g?.run||board[0]||{};
     $('mode').value=D.category(current);
     $('order').value=current.sprint&&(current.won||g?.state==='won')?'speed':'score';$('mapSelect').value='';
-    boardMaps();standings();view('board');
+    view('board');chooseBoard(global);
   }
   function setSeed(n){
     $('seed').value=D.code(n);$('seed').setCustomValidity('');setRule();
@@ -514,13 +628,24 @@
   $('entry').onsubmit=e=>{
     e.preventDefault();
     if(screen!=='result'||$('entry').hidden)return;
-    const name=$('alias').value.trim();
-    if(!name){$('alias').setCustomValidity('Scrivi il tuo nome.');$('alias').reportValidity();return}
+    const name=$('alias').value.trim().normalize('NFC');
+    const publish=e.submitter?.id!=='onlyHere';
+    if(!name||publish&&!Classifica.validName(name)){
+      $('alias').setCustomValidity('Usa un nickname di 1–14 lettere o numeri. Puoi aggiungere spazi, punti, trattini e apostrofi.');
+      $('alias').reportValidity();return;
+    }
     board=D.add(board,g,name);lastEntry=board[0];
     if(!write('board',JSON.stringify(board)))message('La classifica resterà in questa scheda.');
     write('alias',name);
-    $('entry').hidden=true;$('showScore').hidden=false;
-    A.sfx('belt');scores();
+    $('entry').hidden=true;
+    const url=publish&&Classifica.submission(lastEntry);
+    if(url){
+      ticket=lastEntry;
+      const {trace,...pendingScore}=ticket;
+      write('pendingScore',JSON.stringify(pendingScore));
+      window.open(url,'_blank','noopener,noreferrer');
+    }else if(publish)message('Risultato salvato solo su questo dispositivo. I dati della partita non sono validi per la classifica online.');
+    A.sfx('belt');scores(!!url);
   };
   $('alias').oninput=()=>$('alias').setCustomValidity('');
   $('mode').onchange=()=>{boardMaps();standings()};
@@ -529,21 +654,29 @@
   bind('begin',beginMatch);bind('closeMatch',()=>view(matchOrigin));
   bind('grades',showBelts);bind('closeBelts',home);
   bind('scores',scores);bind('showScore',scores);bind('closeBoard',()=>view(prior));
+  bind('global',()=>chooseBoard(true));bind('device',()=>chooseBoard(false));
+  bind('refresh',()=>refreshBoard(true));
+  bind('discardTicket',()=>{ticket=null;write('pendingScore',null);standings()});
   bind('compete',()=>openMatch($('mapSelect').value?parseInt($('mapSelect').value,16):D.today(),$('mode').value==='master',Number($('mode').value.slice(1))||0));
   $('skip').onclick=()=>Story.advance(true);$('line').onclick=()=>Story.advance();$('art').onclick=()=>Story.advance();
   Armeria.setup();
   bind('kitMenu',openKit);bind('kitPause',openKit);
+  $('heldWeapon').onclick=()=>{
+    if(screen==='game'&&!g?.tutorial){pressed.sheathe=true;$('heldWeapon').blur()}
+  };
   bind('applyKit',applyKit);bind('closeLocker',()=>view(kitOrigin));
   bind('tutorial',()=>lesson(null));bind('tutorialSkip',endLesson);
   bind('play',play);bind('resume',()=>view('game'));bind('pause',pause);
   bind('help',()=>{from='menu';view('guide')});
   bind('controls',()=>{from='break';view('guide')});
   bind('back',()=>view(from));bind('full',fullscreen);bind('sound',sound);
-  bind('new',()=>requestStart(random(),false));
-  bind('startOver',()=>start(pending.seed,pending.master));bind('cancel',home);bind('home',home);
+  Via.setup(choosePath,()=>view(pending.origin));
+  bind('new',()=>{if(saved)run(JSON.parse(JSON.stringify(saved)))});
+  bind('restart',()=>requestStart(g.run.seed,g.run.master,g.run.sprint||0));
+  bind('startOver',()=>start(pending));bind('cancel',()=>view('path'));bind('home',home);
   bind('advance',()=>{const stage=K.next(g);if(stage)run(stage)});
-  bind('return',home);bind('retry',()=>start(random(),g.run.master,g.run.sprint));
-  bind('repeat',()=>start(g.run.seed,g.run.master,g.run.sprint));
+  bind('return',home);bind('retry',()=>requestStart(random(),g.run.master,g.run.sprint||0));
+  bind('repeat',()=>requestStart(g.run.seed,g.run.master,g.run.sprint||0));
   for(const btn of buttons){
     btn.addEventListener('pointerdown',e=>{
       if(screen!=='game')return;
@@ -565,6 +698,22 @@
       return;
     }
     if(g?.tutorial&&e.code==='Escape'){e.preventDefault();endLesson();return}
+    if(screen==='locker'&&e.code==='KeyR'){e.preventDefault();if(!e.repeat)$('kitStow').click();return}
+    if(screen==='path'){
+      const options=[...$('path').querySelectorAll('[data-path]')];
+      let i=options.findIndex(el=>el.getAttribute('aria-pressed')==='true');
+      const dir=({ArrowLeft:-1,KeyA:-1,ArrowUp:-1,KeyW:-1,ArrowRight:1,KeyD:1,ArrowDown:1,KeyS:1})[e.code];
+      if(dir||/^Digit[1-3]$/.test(e.code)){
+        e.preventDefault();
+        const n=dir?(i+dir+options.length)%options.length:+e.code.slice(-1)-1;
+        const pick=options[n];if(pick){pick.click();pick.focus({preventScroll:true})}
+      }else if(e.code==='Escape'){e.preventDefault();$('cancelPath').click()}
+      else if(['Enter','Space'].includes(e.code)&&e.target.id!=='cancelPath'){
+        e.preventDefault();
+        if(!e.repeat){if(e.target.dataset.path&&e.target.getAttribute('aria-pressed')!=='true')e.target.click();$('startPath').click()}
+      }
+      return;
+    }
     if(screen==='story'&&['Enter','Space','Escape'].includes(e.code)){
       e.preventDefault();if(!e.repeat)Story.advance(e.code==='Escape'||e.target.id==='skip');return;
     }
@@ -579,7 +728,8 @@
       else if(screen==='guide')view(from);
       else if(screen==='board')view(prior);
       else if(screen==='match')view(matchOrigin);
-      else if(['belts','result','confirm'].includes(screen))home();
+      else if(screen==='confirm')view('path');
+      else if(['belts','result'].includes(screen))home();
     }else if(e.code==='KeyM')sound();
     else if(e.code==='Enter'){
       if(screen==='menu')play();else if(screen==='break')view('game');
@@ -598,6 +748,7 @@
     const dt=Math.max(0,Math.min(.1,(now-last)/1000));
     last=now;elapsed+=dt;
     if(screen==='locker')Armeria.preview(elapsed);
+    if(screen==='path')Via.paint(elapsed);
     if(!g){Scene.menu(elapsed);return}
     if(g.tutorial&&screen==='game'){
       acc+=dt;
@@ -635,8 +786,10 @@
   Scene.preview.then(()=>requestAnimationFrame(frame)).catch(()=>{});
   Scene.ready.then(()=>{
     ready=true;$('kitMenu').disabled=false;
-    if(screen==='menu')home();
-    else {$('play').disabled=false;set('playText',saved?'CONTINUA':'GIOCA')}
+    if(screen==='menu'){
+      home();
+      if(location.hash==='#ricomincia')play();
+    }else {$('play').disabled=false;set('playText',saved?'RICOMINCIA':'GIOCA')}
   }).catch(error=>{
     $('message').hidden=false;set('message','Impossibile caricare '+error.message+'. Controlla i file del gioco.');
   });

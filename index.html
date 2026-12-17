@@ -13,28 +13,31 @@
   <meta property="og:locale" content="it_IT">
   <meta property="og:site_name" content="Fuori dal Dojo">
   <link rel="icon" type="image/webp" href="fdd.webp">
-  <link rel="stylesheet" href="style.css">
-  <link rel="stylesheet" href="mobile.css">
-  <script defer src="audio.js"></script>
-  <script defer src="pixel.js"></script>
-  <script defer src="world.js"></script>
-  <script defer src="maschere.js"></script>
-  <script defer src="tecniche.js"></script>
-  <script defer src="engine.js"></script>
-  <script defer src="obi.js"></script>
-  <script defer src="defense.js"></script>
-  <script defer src="alture.js"></script>
-  <script defer src="arsenale.js"></script>
-  <script defer src="pericoli.js"></script>
-  <script defer src="vesti.js"></script>
-  <script defer src="kata.js"></script>
-  <script defer src="armeria.js"></script>
-  <script defer src="tutorial.js"></script>
-  <script defer src="render.js"></script>
-  <script defer src="dojo.js"></script>
-  <script defer src="story.js"></script>
-  <script defer src="input.js"></script>
-  <script defer src="app.js"></script>
+  <link rel="stylesheet" href="style.css?v=ca579997ed">
+  <link rel="stylesheet" href="mobile.css?v=ed41a3cdec">
+  <link rel="stylesheet" href="via.css?v=6cf5c4ee8b">
+  <script defer src="audio.js?v=053425a413"></script>
+  <script defer src="pixel.js?v=3676ae0e36"></script>
+  <script defer src="world.js?v=f3ebee3554"></script>
+  <script defer src="maschere.js?v=36cac3fc43"></script>
+  <script defer src="tecniche.js?v=847cb03d07"></script>
+  <script defer src="engine.js?v=3f880d6b1f"></script>
+  <script defer src="obi.js?v=acd80aa5e9"></script>
+  <script defer src="defense.js?v=e179485a92"></script>
+  <script defer src="alture.js?v=1bf7fc107d"></script>
+  <script defer src="arsenale.js?v=2e3cd659a3"></script>
+  <script defer src="pericoli.js?v=4c04374ef5"></script>
+  <script defer src="vesti.js?v=33be7fc0d9"></script>
+  <script defer src="kata.js?v=a16b90c704"></script>
+  <script defer src="armeria.js?v=76bc7e2766"></script>
+  <script defer src="via.js?v=e25beed8fd"></script>
+  <script defer src="tutorial.js?v=94f14a8a43"></script>
+  <script defer src="render.js?v=ddabe8b56e"></script>
+  <script defer src="dojo.js?v=e66994643a"></script>
+  <script defer src="classifica.js?v=bb34eb412b"></script>
+  <script defer src="story.js?v=81c1c031a7"></script>
+  <script defer src="input.js?v=f57bba4052"></script>
+  <script defer src="app.js?v=37ed17a735"></script>
 </head>
 <body data-screen="menu">
 <svg xmlns="http://www.w3.org/2000/svg" width="0" height="0" aria-hidden="true" class="icons">
@@ -94,7 +97,7 @@
           <span><canvas data-icon="heart"></canvas><b id="lives"></b></span>
           <span><canvas data-icon="coin"></canvas><b id="coins"></b></span>
           <span><canvas data-icon="scroll"></canvas><b id="scrolls"></b></span>
-          <span id="heldWeapon" hidden></span>
+          <button type="button" id="heldWeapon" hidden></button>
         </div>
         <div id="buffs"></div>
       </div>
@@ -113,9 +116,9 @@
     <div id="promoted" hidden><canvas id="newBelt"></canvas><span id="promotion"></span></div>
     <div id="bossBar" hidden><div><span id="bossName"></span><span id="phase"></span></div><div class="meter"><div id="bossHp"></div></div></div>
     <div id="keybar">
-      <span><kbd>A</kbd><kbd>D</kbd> Corri</span><span><kbd>SPAZIO</kbd> Salta / plana</span><span><kbd>E</kbd> Raccogli / sali</span><span><kbd>J</kbd> Rapido</span>
+      <span><kbd>A</kbd><kbd>D</kbd> Corri</span><span><kbd>W / ↑ / SPAZIO</kbd> Salta / plana</span><span><kbd>E</kbd> Raccogli / sali</span><span><kbd>J</kbd> Rapido</span>
       <span><kbd>K</kbd> Forte</span><span id="waveLabel"><kbd>L</kbd> Onda Ki</span>
-      <span><kbd>S</kbd> Giù</span><span><kbd>F</kbd> Para</span><span><kbd>W</kbd> Mira</span><span id="dashLabel"><kbd>AA</kbd><kbd>DD</kbd> Scatto</span>
+      <span><kbd>S</kbd> Giù</span><span><kbd>F</kbd> Para</span><span id="dashLabel"><kbd>AA</kbd><kbd>DD</kbd> Scatto</span>
     </div>
   </section>
   <section id="touch" aria-label="Controlli touch" hidden>
@@ -125,9 +128,10 @@
       <button data-key="guard" aria-label="Parata"><svg><use href="#i-block"/></svg></button>
       <button data-key="climb" aria-label="Scala o gancio"><svg viewBox="0 0 24 24"><path fill-rule="evenodd" d="M10 1h6v2h2v6h-2v2h-1v6h-2v3h-2v2H5v-2H3v-2H1v-8l7 6H5v2h5v-2h1v-5h-1V9H8V3h2zM11 4v4h4V4z"/></svg></button>
       <button data-key="down" aria-label="Abbassati o scendi"><svg viewBox="0 0 24 24"><path d="M9 2h6v11l5-5 3 4-11 11L1 12l3-4 5 5z"/></svg></button>
-      <button data-key="up" aria-label="Mira in alto o sali"><svg viewBox="0 0 24 24"><path d="M9 22h6V11l5 5 3-4L12 1 1 12l3 4 5-5z"/></svg></button>
+      <button data-key="up" aria-label="Sali o agganciati"><svg viewBox="0 0 24 24"><path d="M9 22h6V11l5 5 3-4L12 1 1 12l3 4 5-5z"/></svg></button>
     </div>
     <div class="combat">
+      <button id="sheathe" data-key="sheathe" aria-label="Riponi l’arma" hidden><canvas width="96" height="96" hidden></canvas><svg viewBox="0 0 24 24"><use href="#i-punch"/></svg></button>
       <button data-key="dash" aria-label="Scatto"><svg><use href="#i-play"/></svg><svg><use href="#i-play"/></svg></button>
       <button data-key="wave" aria-label="Onda Ki">KI</button>
       <button data-key="punch" aria-label="Pugno"><svg><use href="#i-punch"/></svg></button>
@@ -136,18 +140,21 @@
     </div>
   </section>
   <div id="shade" hidden></div>
+  <section class="panel" id="path" hidden></section>
   <section class="panel" id="guide" hidden>
     <h2>COME SI GIOCA</h2>
     <p>Batti le <b>10 maschere</b> di ogni livello. Segui la freccia verso i nemici rimasti, poi attraversa il portale.</p>
     <div class="keys">
-      <span><kbd>A D</kbd> o ← → Corri</span><span><kbd>SPAZIO</kbd> Salta ×2</span>
+      <span><kbd>A D</kbd> o ← → Corri</span><span><kbd>W / ↑ / SPAZIO</kbd> Salta ×2</span>
       <span><kbd>J</kbd> Attacco rapido</span><span><kbd>K</kbd> Colpo forte</span>
       <span><kbd>L</kbd> Onda Ki</span><span><kbd>AA / DD</kbd> Scatto</span>
       <span><kbd>S</kbd> Abbassati / scendi</span><span><kbd>E</kbd> Raccogli / sali</span>
-      <span><kbd>W</kbd> Mira in alto</span><span><kbd>F</kbd> Parata</span>
+      <span><kbd>ESC</kbd> Pausa</span><span><kbd>F</kbd> Parata</span>
     </div>
     <p>Tieni premuto <b>Salto</b> per planare in discesa (12 MP/s). Lo scatto costa 10 MP. Tieni <b>L</b> per caricare l’onda Ki.</p>
-    <p>Premi <b>E</b> sul piedistallo per raccogliere un’arma. Sul touch usa il gancio. In pausa, <b>Personalizza</b> mostra inventario e combo. Sui ganci oscilla e salta per lanciarti.</p>
+    <p>In aria premi <b>S</b> per scendere più in fretta. Frecce e onde mirano ai nemici in volo. Para all’ultimo istante e contrattacca entro <b>0,9 s</b> per infliggere il 35% di danni in più.</p>
+    <p>Parti a mani nude. Le tre risposte al maestro determinano l’arma che riceverai dopo la prima vittoria. Passaci sopra o premi <b>E</b> per raccoglierla. Tieni <b>E</b> sulle scale. Sui ganci oscilla e salta per lanciarti.</p>
+    <p>Premi <kbd>R</kbd> o tocca il pulsante sopra il pugno per riporre l’arma sulla schiena. Ripremilo per estrarla. In pausa, <b>Personalizza</b> mostra inventario e combo.</p>
     <p id="padGuide"><span id="padStatus" role="status"></span> · A salta, X attacca, B colpisce forte, Y onda. LB o LT para, RB scatta, RT raccoglie e usa gli appigli.</p>
     <label class="check"><input type="checkbox" id="cinema"> Mostra le scene e i dialoghi</label>
     <button class="button secondary" id="tutorial">TUTORIAL</button>
@@ -162,10 +169,11 @@
     <button class="button secondary" id="kitPause">PERSONALIZZA</button>
     <button class="button secondary" id="controls">COMANDI</button>
     <button class="button secondary" id="home">SALVA ED ESCI</button>
+    <button class="button secondary" id="restart">RICOMINCIA</button>
   </section>
   <section class="panel" id="locker" hidden>
     <h2>PERSONALIZZA</h2>
-    <div id="families"><button data-family="hand">MANI</button><button data-family="sword">SPADE</button><button data-family="bow">ARCHI</button><button data-family="spear">LANCE</button></div>
+    <div id="families"><button data-family="sword">SPADE</button><button data-family="bow">ARCHI</button><button data-family="spear">LANCE</button></div>
     <div id="kitGrid">
       <div id="kitFigure"><canvas id="kitView" width="520" height="432" aria-label="Anteprima del karateka"></canvas></div>
       <div id="kitOptions">
@@ -181,7 +189,7 @@
       </div>
     </div>
     <div class="ribbon"><canvas id="kitBelt"></canvas><span id="kitUnlock"></span></div>
-    <div class="actions"><button id="closeLocker" class="button secondary">INDIETRO</button><button id="applyKit" class="button primary">EQUIPAGGIA</button></div>
+    <div class="actions"><button id="closeLocker" class="button secondary">INDIETRO</button><button id="kitStow" class="button secondary" hidden>RIPONI</button><button id="applyKit" class="button primary">EQUIPAGGIA</button></div>
   </section>
   <section class="panel" id="shop" hidden>
     <div class="shopHead"><h2 id="cleared"></h2><b><canvas data-icon="coin"></canvas> <span id="gold"></span></b></div>
@@ -202,8 +210,15 @@
     <h2 id="outcome"></h2><p id="resultStats"></p>
     <dl><dt>Punti</dt><dd id="total"></dd><dt>Vittorie</dt><dd id="kills"></dd><dt>Combo migliore</dt><dd id="chain"></dd><dt>Pergamene</dt><dd id="seals"></dd></dl>
     <div class="ribbon"><canvas id="endBelt"></canvas><span id="endGrade"></span></div>
-    <form id="entry"><input maxlength="14" id="alias" aria-label="Nome in classifica" placeholder="Il tuo nome" autocomplete="off" required><button class="button primary" id="addScore">REGISTRA</button></form>
-    <button id="showScore" class="button primary" hidden>CLASSIFICA</button>
+    <div id="podium" aria-live="polite"></div>
+    <form id="entry">
+      <label for="alias">NOME IN CLASSIFICA</label>
+      <input maxlength="14" id="alias" aria-label="Nome in classifica" placeholder="Nickname" autocomplete="off" required>
+      <button class="button primary" id="addScore" type="submit">PUBBLICA ↗</button>
+      <button class="button secondary" id="onlyHere" type="submit">SALVA QUI</button>
+      <p>Accedi e conferma nella nuova scheda. Nickname, profilo e risultato saranno pubblici.</p>
+    </form>
+    <button id="showScore" class="button secondary">CLASSIFICA</button>
     <div class="actions">
       <button id="retry" class="button secondary">NUOVA MAPPA</button>
       <button id="repeat" class="button secondary">STESSA MAPPA</button>
@@ -219,7 +234,13 @@
   </section>
   <section class="panel" id="board" hidden>
     <h2>CLASSIFICA</h2>
-    <p id="summaryScore"></p>
+    <div class="filters boardTabs">
+      <button id="global" aria-pressed="true">Online</button>
+      <button id="device" aria-pressed="false">Sul dispositivo</button>
+      <button id="refresh" aria-label="Aggiorna classifica">↻ Aggiorna</button>
+    </div>
+    <p id="summaryScore" role="status"></p>
+    <div id="sendAgain" hidden><span></span><a id="openTicket" target="_blank" rel="noopener noreferrer">Apri il modulo ↗</a> <button id="discardTicket" aria-label="Nascondi promemoria">✕</button></div>
     <div class="filters"><select id="mode" aria-label="Difficoltà"><option value="base">Percorso</option><option value="master">Maestro</option></select>
       <select id="order" aria-label="Ordina"><option value="score">Punti</option><option value="speed">Tempo finale</option></select>
       <select id="mapSelect" aria-label="Mappa"></select></div>

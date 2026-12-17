@@ -24,7 +24,7 @@
     return g;
   }
   const controls={
-    keyboard:['→','Spazio','J','K','F','L'],
+    keyboard:['→','W, ↑ o Spazio','J','K','F','L'],
     touch:['→','Salto','Pugno','Calcio','Scudo','Ki'],
     pad:['Stick →','A','X','B','LB','Y']
   };

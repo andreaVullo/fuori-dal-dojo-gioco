@@ -15,6 +15,8 @@
       const {family,tier}=raw;
       if(Object.prototype.hasOwnProperty.call(names,family)&&tier>=1&&tier<=10&&weapons?.[family]?.includes(tier)){
         kit.family=family;kit.tier=tier;
+      }else if(family==='hand'&&raw.back&&weapons?.[raw.back.family]?.includes?.(raw.back.tier)){
+        kit.back={family:raw.back.family,tier:raw.back.tier};
       }
       for(const field of ['hair','dogi','mark'])kit[field]=clamp(raw[field]|0,0,Vesti[field].length-1);
     }
@@ -29,7 +31,7 @@
   }
   // L'elsa, il centro dell'arco e la presa anteriore della lancia
   // coincidono sempre col pixel 60,78 nella rispettiva cella.
-  function sprite(c,im,family,tier,time,pull=null){
+  function sprite(c,im,family,tier,time,pull=null,stowed=false){
     const row=['sword','bow','spear'].indexOf(family);
     if(row===-1||!im?.naturalWidth)return;
     const i=tier-1,t=still.matches?.32:time;
@@ -46,10 +48,10 @@
         c.translate(56,0);arrow(c,{tier},true);c.restore();
       }
     }
-    if(tier>=3){c.shadowColor=tint;c.shadowBlur=1+tier*.72}
+    if(tier>=3){c.shadowColor=tint;c.shadowBlur=stowed?2:1+tier*.72}
     c.drawImage(im,i*200,row*156,200,156,-60,-78,200,156);
     c.shadowBlur=0;
-    if(tier>=4){
+    if(tier>=4&&!stowed){
       c.globalCompositeOperation='lighter';
       const opacity=c.globalAlpha;
       for(let j=0;j<tier-2;j++){
@@ -87,15 +89,15 @@
   function preview(canvas,equip,t){
     const c=canvas.getContext('2d');
     c.clearRect(0,0,520,432);c.imageSmoothingEnabled=false;
-    const scale=equip.family==='spear'?2.78:3.22;
+    const scale=equip.family==='spear'||equip.back?2.78:3.22;
     c.save();c.translate(({hand:260,sword:196,bow:231,spear:155})[equip.family],365);
     c.scale(scale,scale);
     Kata.draw(c,Scene.images,equip,{on:0,vx:0,walk:0},still.matches?0:t);
     c.restore();
   }
-  let draft,run;
-  function show(equip,current){
-    run=current;
+  let draft,run,foundPath;
+  function show(equip,current,discovered){
+    run=current;foundPath=discovered;
     draft=clean(equip,run?.weapons);
     refresh();
   }
@@ -105,12 +107,16 @@
     const profile=Tecniche.describe(family,tier);
     const hand=family==='hand';
     const locked=!hand&&!run?.weapons?.[family]?.includes(tier);
-    const count=Object.values(run?.weapons||{}).reduce((n,list)=>n+list.length,0);
+    const count=run?.weapons?.[run.path]?.length||0;
+    const revealed=count>0||foundPath||run?.path==='hand';
+    const school={sword:'Spada',spear:'Lancia',bow:'Arco',hand:'Mani nude'}[run?.path];
     $('kitName').textContent=names[family][tier-1];
-    $('kitTier').textContent=hand?'KARATE':('LIVELLO '+tier+' / 10');
+    $('kitTier').textContent=hand?draft.back?'KARATE · ARMA RIPOSTA':'KARATE':('LIVELLO '+tier+' / 10');
     $('kitStats').textContent='Danno '+profile.damage+'  ·  Velocità '+profile.speed+'%';
-    $('kitUnlock').textContent=locked?(run?.level>tier?'Non raccolta al livello ':'Trovala nel livello ')+tier:
-      run?'Armi raccolte in partita · '+count+'/30':'Trova le armi nei livelli';
+    $('kitUnlock').textContent=!run?'Inizi sempre a mani nude':!revealed?'Prima prova · Affronta le maschere a mani nude':
+      locked&&run.path!==family?'Altra via · Disponibile in una nuova partita':
+      locked?(run.level>tier?'Non raccolta al livello ':'Trovala nel livello ')+tier:
+      run.path==='hand'?'Karate a mani nude':school+' · '+count+'/10 armi raccolte';
     $('kitUnlock').classList.toggle('locked',locked);
     $('kitCombo').textContent=profile.signature.split('').join(' › ');
     $('kitEffect').textContent=profile.effect;
@@ -122,14 +128,30 @@
     for(const key of ['hair','dogi','mark'])$(key+'Text').textContent=Vesti[key][draft[key]];
     for(const el of document.querySelectorAll('[data-family]'))el.setAttribute('aria-pressed',el.dataset.family===family);
     $('kitPrev').disabled=$('kitNext').disabled=hand;
+    $('kitStow').hidden=hand&&!draft.back;
+    $('kitStow').textContent=locked?'ANNULLA':hand?'ESTRAI':'RIPONI';
     $('applyKit').disabled=locked;
-    $('applyKit').textContent=locked?'DA TROVARE':run?'EQUIPAGGIA':'SALVA';
+    $('applyKit').textContent=locked?(revealed&&run?.path===family?'DA TROVARE':'ANTEPRIMA'):run&&!hand?'EQUIPAGGIA':'SALVA';
     $('kitFigure').style.setProperty('--tone',hand?'#ffc078':colors[tier-1]);
     $('kitBelt').hidden=true;
     preview($('kitView'),draft,0);
   }
   function setup(){
+    $('kitStow').onclick=()=>{
+      if($('kitStow').hidden)return;
+      if(draft.family==='hand'){
+        Object.assign(draft,draft.back,{back:null});
+      }else if(run?.weapons?.[draft.family]?.includes(draft.tier)){
+        draft.back={family:draft.family,tier:draft.tier};
+        draft.family='hand';draft.tier=1;
+      }else{
+        const current=run?.equip;
+        Object.assign(draft,{family:current?.family||'hand',tier:current?.tier||1,back:current?.back||null});
+      }
+      DojoAudio.sfx('select');refresh();
+    };
     for(const el of document.querySelectorAll('[data-family]'))el.onclick=()=>{
+      draft.back=null;
       draft.family=el.dataset.family;
       const found=run?.weapons?.[draft.family];
       draft.tier=draft.family==='hand'?1:found?.length?Math.max(...found):run?.level||1;

@@ -43,13 +43,13 @@
   }
 
   const direction={left:[-1,0],right:[1,0],up:[0,-1],down:[0,1]};
-  const defaults={menu:'play',break:'resume',guide:'cinema',result:'retry',match:'format',board:'mode',
+  const defaults={menu:'play',break:'resume',guide:'cinema',result:'retry',match:'format',board:'global',
     belts:'closeBelts',confirm:'cancel',shop:'advance'};
-  const close={break:'resume',guide:'back',board:'closeBoard',match:'closeMatch',
+  const close={break:'resume',guide:'back',board:'closeBoard',match:'closeMatch',path:'cancelPath',
     confirm:'cancel',belts:'closeBelts',result:'return',locker:'closeLocker'};
   // LB/LT per la parata. Croce e levetta verticali restano direzioni
-  // indipendenti (mira e accovacciata), solo A invia il salto.
-  const keys=['jump','kick','punch','wave','guard','dash','guard','climb',null,'start',null,null,'up','down','left','right'];
+  // indipendenti (appigli e accovacciata), solo A invia il salto.
+  const keys=['jump','kick','punch','wave','guard','dash','guard','climb',null,'start',null,'sheathe','up','down','left','right'];
 
   // L'isteresi impedisce che una levetta ferma fra due posizioni generi
   // ripetizioni, soprattutto nelle schede dei menu.
@@ -71,7 +71,7 @@
     const panel=()=>document.querySelector('.panel:not([hidden])');
     function list(screen){
       const candidates=screen==='menu'?document.querySelectorAll('#menu button,.tools button'):
-        panel()?.querySelectorAll('button,input,select')||[];
+        panel()?.querySelectorAll('button,input,select,a')||[];
       return [...candidates].filter(el=>!el.disabled&&el.getClientRects().length);
     }
     function finish(cancel=false){
@@ -92,7 +92,8 @@
     }
     function reset(screen){
       const items=list(screen);
-      const preferred=screen==='locker'?document.querySelector('[data-family][aria-pressed=true]'):$(defaults[screen]);
+      const preferred=screen==='locker'?document.querySelector('[data-family][aria-pressed=true]'):
+        screen==='path'?document.querySelector('[data-path][aria-pressed=true]'):$(defaults[screen]);
       highlight(items.includes(preferred)?preferred:items[0],false);
     }
     function select(el,step){
@@ -130,8 +131,16 @@
         return;
       }
       if(k==='kick'||k==='start'&&screen==='break'){$(close[screen])?.click();return}
+      if(screen==='path'){
+        if(k==='start'||k==='jump'&&focus?.dataset.path){$('startPath').click();return}
+        if(focus?.dataset.path&&(k==='left'||k==='right')){
+          const all=list(screen).filter(el=>el.dataset.path);
+          const next=all[(all.indexOf(focus)+all.length+(k==='left'?-1:1))%all.length];
+          next.click();highlight(next);return;
+        }
+      }
       if(screen==='locker'){
-        const command={start:'applyKit',guard:'kitPrev',dash:'kitNext'}[k];
+        const command={start:'applyKit',guard:'kitPrev',dash:'kitNext',sheathe:'kitStow'}[k];
         if(command){$(command).click();return}
         if(focus?.dataset.field&&(k==='left'||k==='right')){
           const el=focus.closest('.kitRow').querySelector('[data-delta="'+(k==='left'?-1:1)+'"]');
@@ -166,7 +175,7 @@
         const cost=forward+Math.abs((u-x)*dy-(v-y)*dx)*1.35;
         if(cost<best){best=cost;next=el}
       }
-      if(next)highlight(next);
+      if(next){highlight(next);if(screen==='path'&&next.dataset.path)next.click()}
       else if(dy&&panel())panel().scrollTop+=dy*panel().clientHeight*.54;
     }
     return {navigate,reset,clear:()=>highlight(null),scroll:y=>{const el=panel();if(el)el.scrollTop+=y}};
@@ -176,10 +185,10 @@
     viewport(resize);
     const menu=menus(),pads=new Map(),sent=new Set(),status=$('padStatus');
     const legends={A:'←',D:'→',SPAZIO:'A',E:'RT',J:'X',K:'B',L:'Y',F:'LB / LT',AA:'RB',
-      'A D':'Stick','AA / DD':'RB',W:'↑',S:'↓','W / ↑':'↑','S / ↓':'↓',Salto:'A'};
+      'A D':'Stick','AA / DD':'RB',ESC:'Start',S:'↓',R:'R3','W / ↑ / SPAZIO':'A','S / ↓':'↓',Salto:'A'};
     const labels=[...document.querySelectorAll('#keybar kbd,#guide kbd,#guide p b')]
       .filter(el=>legends[el.textContent]).map(el=>[el,el.textContent]);
-    let owner=null,screen='',using=false,repeatAt=0,last=0,available=true;
+    let owner=null,screen='',question='',using=false,repeatAt=0,last=0,available=true;
     function combo(){
       for(const el of document.querySelectorAll('#kitCombo,#kitPaths b')){
         const code=el.textContent;
@@ -214,8 +223,8 @@
     function tick(now,next,ready){
       const dt=Math.max(0,Math.min(.08,(now-last)/1000));last=now;
       if(!ready||document.hidden||!document.hasFocus()||!available)return;
-      if(screen!==next){
-        screen=next;release();
+      if(screen!==next||next==='path'&&question!==$('path').dataset.step){
+        question=$('path').dataset.step;screen=next;release();
         if(using)menu.reset(screen);
       }
       let list;

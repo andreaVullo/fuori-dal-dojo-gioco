@@ -1,0 +1,99 @@
+/* Le unità seguono lo stage quando si ruota soltanto l'iframe. */
+[data-screen=path] .tools{visibility:hidden}
+#stage #path{
+  --u:min(var(--vw),calc(1.7 * var(--vh)),13.5px);
+  --rim:clamp(2px,calc(.24 * var(--u)),4px);
+  top:calc(50% + (var(--st) - var(--safe))/2);
+  width:min(calc(90 * var(--u)),100% - var(--sl) - var(--sr) - 16px);
+  border:var(--rim) solid #fcb958;
+  box-shadow:0 0 0 3px #140820,inset 0 0 0 var(--rim) #693851,0 6px #140820,0 16px 70px #08051cbb;
+  background:radial-gradient(ellipse at 50% -25%,#60335b,transparent 58%),linear-gradient(170deg,#321938,#160e29 85%);
+  display:grid;grid-template-columns:40% minmax(0,1fr);align-items:stretch;
+  padding:calc(2.4 * var(--u));gap:calc(2.6 * var(--u));
+}
+#pathScene{
+  position:relative;border:var(--rim) solid #d99058;
+  box-shadow:0 3px #100719,0 0 0 var(--rim) #170921;
+}
+#pathScene canvas{position:absolute;inset:0;width:100%;height:100%}
+#pathQuiz{display:flex;flex-direction:column;justify-content:center;gap:calc(1.6 * var(--u));text-align:left}
+#pathHead{display:flex;align-items:center;gap:calc(1.3 * var(--u));color:var(--gold)}
+#stage #pathTitle{
+  margin-right:auto;white-space:nowrap;font-size:clamp(11px,calc(1.98 * var(--u)),28px);
+  text-shadow:0 .105em #a92c20,0 .2em #200f25;
+}
+#pathProgress{display:flex;gap:calc(.48 * var(--u))}
+#pathProgress i{
+  height:calc(.95 * var(--u));width:calc(2.2 * var(--u));background:#75435f;
+  transform:skewX(-20deg);
+}
+#pathProgress .filled{background:linear-gradient(#fff8bf 0 23%,#ffcf40 23% 75%,#ea7829 75%)}
+#pathStep{font-size:clamp(10px,calc(1.4 * var(--u)),20px)}
+#stage #pathQuestion{
+  margin-top:calc(1.35 * var(--u));
+  min-height:2.5em;
+  font:700 clamp(16px,calc(3.14 * var(--u)),42px)/1.25 Oswald,sans-serif;
+  text-wrap:balance;color:#fff4db;text-shadow:0 .1em #13091e;
+}
+#pathLine{display:grid;grid-template-columns:minmax(0,1fr);gap:calc(.78 * var(--u))}
+#pathLine button{
+  display:flex;align-items:center;gap:.78em;text-align:left;
+  min-height:clamp(33px,calc(5.2 * var(--u)),73px);
+  border:var(--rim) solid #795371;
+  background:linear-gradient(110deg,#301a3b,#170d25);
+  box-shadow:0 2px #100719;padding:.3em .65em;
+  font:700 clamp(13px,calc(1.88 * var(--u)),26px)/1.24 Oswald,sans-serif;
+  transition:border-color .15s,box-shadow .15s;
+}
+#pathLine button strong{font:inherit}
+#pathLine button span{
+  width:1.75em;height:1.75em;flex:none;display:grid;place-items:center;
+  font:400 .73em/1 Arcade,monospace;
+  color:#efd9be;background:#433051;box-shadow:0 .18em #170c22;
+}
+#pathLine button[aria-pressed=true]{
+  background:linear-gradient(110deg,#a73023,#541938);border-color:#ffda5c;
+  box-shadow:0 2px #ce5726,0 0 calc(.8 * var(--u)) #ff952a40;
+}
+#pathLine [aria-pressed=true] span{background:#ffdf60;color:#44172c;box-shadow:0 .18em #ce5726}
+#pathLine button:focus-visible{outline-offset:1px}
+@media (hover:hover){
+  #pathLine button[aria-pressed=false]:hover{border-color:#ffdaa5;background:#482446}
+}
+#path .actions{gap:calc(1.25 * var(--u))}
+#stage #path .actions button{
+  height:clamp(34px,calc(5 * var(--u)),66px);
+  font-size:clamp(10px,calc(1.37 * var(--u)),18px);
+}
+#path .actions #startPath{gap:.65em}
+@media(max-aspect-ratio:5/6){
+  body:not(.turned) #stage #path{
+    --u:min(calc(1.9 * var(--vw)),var(--vh),12px);
+    width:min(calc(54 * var(--u)),100% - var(--sl) - var(--sr) - 18px);
+    grid-template-columns:minmax(0,1fr);grid-template-rows:calc(32 * var(--u)) auto;
+    padding:calc(2 * var(--u));gap:calc(2.5 * var(--u));
+  }
+  body:not(.turned) #pathQuiz{gap:calc(2.3 * var(--u))}
+  body:not(.turned) #stage #pathTitle{font-size:clamp(13px,calc(2.62 * var(--u)),28px)}
+  body:not(.turned) #pathStep{font-size:clamp(11px,calc(1.87 * var(--u)),20px)}
+  body:not(.turned) #stage #pathQuestion{font-size:clamp(19px,calc(3.43 * var(--u)),31px)}
+  body:not(.turned) #pathLine{gap:calc(1.22 * var(--u))}
+  body:not(.turned) #pathLine button{font-size:clamp(14px,calc(2.59 * var(--u)),24px);min-height:calc(7 * var(--u))}
+  body:not(.turned) #stage #path .actions button{height:clamp(38px,calc(6.6 * var(--u)),64px);font-size:clamp(11px,calc(1.72 * var(--u)),17px)}
+}
+#stage.compact #path{padding-block:calc(1.9 * var(--u))}
+@media(max-width:500px) and (min-aspect-ratio:5/6),(max-height:290px){
+  #stage #path{grid-template-columns:33% minmax(0,1fr)}
+  #pathQuiz{gap:6px}
+  #pathLine button{gap:.4em;font-size:12px;padding:.2em .45em;min-height:30px}
+  #stage #pathQuestion{font-size:15px}
+  #stage #path .actions button{height:30px;font-size:9px}
+}
+@media(max-aspect-ratio:5/6) and (max-height:520px){
+  body:not(.turned) #stage #path{grid-template-rows:calc(27 * var(--u)) auto;gap:8px}
+}
+@media(max-height:255px){
+  #stage.compact #path{padding-block:5px}
+  #pathQuiz{gap:4px}
+  #pathLine button{min-height:27px}
+}
