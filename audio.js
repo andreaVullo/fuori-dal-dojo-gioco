@@ -3,6 +3,7 @@
   'use strict';
   let ctx, music, effects, timer, next, step = 0, mode = 'menu', muted = false, unlocked = false;
   let level = 1, boss = false, phase = 1, chain = 0;
+  let dragonStep = 0;
   const lastSound = Object.create(null);
   const samples = new Map();
   const { sin, exp, PI } = Math;
@@ -74,6 +75,14 @@
       const a = tau*(68*t + 2.9*(1-exp(-40*t)));
       const crackle = mid * (1.1 + .48*sin(t*53));
       return (.5*sin(a) + .19*sin(2.07*a) + crackle) * exp(-4.9*t) * (1-exp(-155*t));
+    }],
+    // Soffio breve, con armoniche udibili anche dagli altoparlanti del telefono.
+    // Ogni impulso parte dal gioco, senza un loop da fermare in pausa.
+    dragonBreath: [.27, (t, _, mid) => {
+      const a = tau * (86*t + 1.48*(1-exp(-45*t)) + 44*t*t);
+      const growl = sin(a + .48*sin(94*t)) + .61*sin(2*a) + .35*sin(3.02*a);
+      const swell = (1-exp(-165*t)) * (1-(t/.27)**3);
+      return (.39*growl + .49*mid*(1+.37*sin(61*t))) * swell;
     }],
     impact: [.28, (t, noise, mid) => {
       const a = tau * (68 * t + 2.7 * (1 - exp(-72 * t)));
@@ -327,6 +336,17 @@
       case 'wave': hit('kiBlast', .34, 1.12); hit('wind', .29, .6); hit('spring', .096, .67); break;
       case 'burst': hit('kiBlast', .42, .77); hit('tom', .23, .86); hit('wind', .28, .52, .03); hit('bell', .12, 1.62, .08); break;
       case 'charge': hit('kiRise', .28); hit('bell', .085, .84); break;
+      case 'dragonReady':
+        hit('spring', .11, 1.55); hit('bell', .15, pitch(12)); hit('bell', .13, pitch(19), .065); break;
+      case 'dragon':
+        dragonStep = 0;
+        hit('drum', .3, .81); hit('dragonBreath', .34); hit('steel', .12, .72); break;
+      case 'dragonPulse':
+        dragonStep = Math.min(5, dragonStep + 1);
+        hit('dragonBreath', .295, pitch(dragonStep*.6));
+        hit('tom', .13, pitch(dragonStep), .014); break;
+      case 'dragonEnd':
+        hit('impact', .29, .75); hit('kiBlast', .32, .85); hit('bell', .17, pitch(7), .055); break;
       case 'sprint': hit('wind', .19, .82); hit('hat', .092, .74); break;
       case 'spring': hit('tom', .14, 1.15); hit('spring', .23, .78); hit('spring', .13, 1.41, .085); break;
       case 'phase': hit('drum', .38, .62); hit('tom', .23, .84, .12); hit('kiBlast', .26, .6, .18); riff([0,1,-5],.115,.11); break;

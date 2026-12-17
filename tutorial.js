@@ -4,7 +4,7 @@
   'use strict';
   const K=window.Kumite;
   const floor=427,start=145,stance=404,opponent=468;
-  function create(){
+  function create(dragon=false){
     const g=K.stage(K.fresh(0x444f4a4f));
     const w=g.w;
     Object.assign(w,{
@@ -20,7 +20,8 @@
         hp:0,max:1,timer:0,phase:'idle'});
     }
     Object.assign(w.enemies[0],{hp:200,max:200,phase:'rest',timer:1});
-    g.tutorial={step:0,time:0,sequence:'',finish:0};
+    g.tutorial={step:dragon?4:0,time:0,sequence:'',finish:0,dragon};
+    if(dragon){g.p.x=stance;g.run.ki=100}
     return g;
   }
   const controls={
@@ -38,8 +39,9 @@
       jump+' ×2 · Salta di nuovo in aria',
       [j,j,k].map((s,i)=>i<t.sequence.length?'✓':s).join(' → ')+' · Combo rapida',
       block+' · Tieni premuto per parare',
-      t.finish?'Ottimo! Sei pronto.':wave+' · Lancia l’onda Ki'
+      t.finish?'Ottimo! Sei pronto.':wave+' · Onda Ki o tieni per il drago'
     ];
+    if(t.dragon)return t.finish?'Onda del drago!':'Tieni '+wave+' per 1,4 s e rilascia · 90 MP';
     return (t.step+1)+'/5  ·  '+instructions[t.step];
   }
   function step(g,held,pressed,emit=()=>{},dt=1/120){
@@ -69,7 +71,7 @@
       }
       if(t.step===4){
         e.x=opponent+224*(1-(1-Math.min(1,t.time/.36))**2);
-        r.ki=100;
+        if(!p.attack)r.ki=100;
       }
     }
     let blocked=false;
@@ -110,8 +112,8 @@
     }else if(t.step===3&&blocked){
       advance();
     }else if(t.step===4){
-      if(!t.finish&&e.hits>before){
-        t.finish=.56;emit('sound','combo');
+      if(!t.finish&&e.hits>before&&(!t.dragon||p.attack?.dragon)){
+        t.finish=p.attack?.dragon?2.16:.56;emit('sound','combo');
         emit('effect',{kind:'burst',x:e.x,y:e.y-55,dir:1});
       }
       if(t.finish>0){

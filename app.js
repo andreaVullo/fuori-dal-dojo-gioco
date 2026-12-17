@@ -43,8 +43,8 @@
     }else if(saved)write('game',JSON.stringify(saved));
     view(kitOrigin);
   }
-  function lesson(after){
-    nextExercise=after;g=Tutorial.create();
+  function lesson(after,dragon=false){
+    nextExercise=after;g=Tutorial.create(dragon);
     g.run.equip={...kit};g.w.weapons=[];
     Obi.set(0);A.stage(1,false);
     tipTime=rankTime=0;
@@ -53,7 +53,7 @@
   }
   function endLesson(){
     if(!g?.tutorial)return;
-    trainingSeen=true;write('tutorial','1');
+    if(!g.tutorial.dragon){trainingSeen=true;write('tutorial','1')}
     const next=nextExercise;nextExercise=null;
     clear();acc=0;
     if(next)run(next);
@@ -150,7 +150,7 @@
     clear();screen=next;
     document.body.dataset.screen=next;
     $('view').classList.toggle('world',!!g);
-    $('menu').hidden=!!g;$('menu').inert=screen!=='menu';
+    $('menu').hidden=!!g||next==='story';$('menu').inert=screen!=='menu';
     $('hud').hidden=!g||next==='story';
     $('exercise').hidden=!g?.tutorial||next!=='game';
     $('hud').classList.toggle('training',!!g?.tutorial);
@@ -349,6 +349,17 @@
         if(back)drawWeapon(button.querySelector('canvas'),back);
       }
     }
+    const charging=p.attack?.key==='wave'&&!p.attack.started;
+    const wave=charging||r.ki>=K.waveCost(g);
+    const dragon=r.ki+(charging?K.waveCost(g):0)>=K.dragonCost(g);
+    $('hud').classList.toggle('dragonReady',dragon);
+    $('waveLabel').classList.toggle('lit',wave);
+    set('waveText',dragon?'Tieni per il drago':'Onda Ki');
+    const keyWave=$('castKi');
+    keyWave.classList.toggle('dragonReady',dragon);
+    keyWave.classList.toggle('cool',!wave&&!g.tutorial);
+    const describe=dragon?'Tieni premuto per l’Onda del drago':'Onda Ki';
+    if(keyWave.getAttribute('aria-label')!==describe)keyWave.setAttribute('aria-label',describe);
     if(g.tutorial){
       set('exerciseText',Tutorial.hint(g));
       set('tutorialSkip',document.body.classList.contains('playingPad')?'START · SALTA':'SALTA ▸');
@@ -360,14 +371,17 @@
     $('gradeProgress').style.setProperty('--belt',Obi.color(n));
     const chain=p.chainTime&&p.chainText?p.chainText:'';
     const moves=$('comboMoves');
-    const label=p.attack?.ultimate?p.attack.name:pad?chain.replaceAll('J','X').replaceAll('K','B'):chain;
+    const label=p.attack?.dragon?'ONDA DEL DRAGO':p.attack?.ultimate?p.attack.name:pad?chain.replaceAll('J','X').replaceAll('K','B'):chain;
     const icons=!!(mobile&&!pad&&!p.attack?.ultimate&&chain);
     if(moves.dataset.label!==label+icons){
       moves.dataset.label=label+icons;
       if(icons)moves.replaceChildren(...chain.split('').map(k=>document.querySelector('[data-key='+(k==='J'?'punch':'kick')+'] svg').cloneNode(true)));
-      else moves.textContent=p.attack?.ultimate?label:label.split('').join(' › ');
+      else moves.textContent=p.attack?.ultimate||p.attack?.dragon?label:label.split('').join(' › ');
     }
-    if(chain){
+    if(p.attack?.dragon){
+      moves.classList.add('chiusa');
+      moves.style.setProperty('--window',Math.max(0,(p.attack.duration-p.attack.t)/(p.attack.duration-p.attack.impact)).toFixed(2));
+    }else if(chain){
       $('comboMoves').classList.toggle('chiusa',!!p.attack?.finisher);
       $('comboMoves').style.setProperty('--window',Math.min(1,p.chainTime/.39).toFixed(2));
     }
@@ -406,8 +420,6 @@
     const pos=p.x/g.w.width*100+'%';
     $('you').style.left=pos;$('journey').style.width=pos;
     g.w.enemies.forEach((e,i)=>$('markers').children[i].classList.toggle('done',!e.hp));
-    const wave=r.ki>=K.waveCost(g);
-    $('waveLabel').classList.toggle('lit',wave);
     $('dashLabel').classList.toggle('cool',p.dodge>0||r.ki<K.dashCost);
     for(const b of buttons){
       if(b.dataset.key==='climb'){
@@ -416,7 +428,6 @@
         const action=pickup?'Raccogli '+Armeria.names[pickup.family][pickup.tier-1]:'Scala o gancio';
         if(b.getAttribute('aria-label')!==action)b.setAttribute('aria-label',action);
       }
-      if(b.dataset.key==='wave')b.classList.toggle('cool',!wave);
       if(b.dataset.key==='dash')b.classList.toggle('cool',p.dodge>0||r.ki<K.dashCost);
     }
     const buffs=['counter','rage','shield','magnet','burn','stun'].filter(k=>p[k]>0&&!(k==='stun'&&p.burn));
@@ -465,6 +476,10 @@
     }else Scene.event(type,val);
   }
   function input(id,key){
+    // Scegli al momento della pressione. Passare davanti a una scala in
+    // volo non interrompe la planata e Spazio rimane sempre un salto.
+    if((id==='KeyW'||id==='ArrowUp')&&key==='jump'&&g&&!g.tutorial&&
+       (g.p.ladder||(g.p.on>=0&&K.ladderNear(g))))key='up';
     const was=sources.get(id);
     if(was===key)return;
     sources.delete(id);
@@ -749,6 +764,7 @@
     last=now;elapsed+=dt;
     if(screen==='locker')Armeria.preview(elapsed);
     if(screen==='path')Via.paint(elapsed);
+    if(screen==='story'){Story.paint(dt);return}
     if(!g){Scene.menu(elapsed);return}
     if(g.tutorial&&screen==='game'){
       acc+=dt;
@@ -759,7 +775,6 @@
       }
       hud();Scene.game(g,dt,resetCam);resetCam=false;return;
     }
-    if(screen==='story'){Story.paint(dt);return}
     if(screen==='game'){
       acc+=dt;
       const previous=D.grade(g);
@@ -789,6 +804,12 @@
     if(screen==='menu'){
       home();
       if(location.hash==='#ricomincia')play();
+      else if(location.hash==='#drago')lesson(null,true);
+      else if(location.hash==='#prologo'){
+        // Rivedi la consegna della cintura senza avviare o salvare una partita.
+        view('story');
+        Story.show('alba',{run:{level:1,equip:kit}},home,'MENU');
+      }
     }else {$('play').disabled=false;set('playText',saved?'RICOMINCIA':'GIOCA')}
   }).catch(error=>{
     $('message').hidden=false;set('message','Impossibile caricare '+error.message+'. Controlla i file del gioco.');

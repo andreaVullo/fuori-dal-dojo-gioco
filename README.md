@@ -37,14 +37,14 @@ Seleziona un nome per riproporre la stessa prova. Durante uno Sprint il rombo az
 | Tastiera | Azione |
 |---|---|
 | ← e → oppure A e D | Tieni la direzione per accelerare |
-| W, ↑ oppure Spazio | Salta. Premi di nuovo in aria per la capriola. Mantieni premuto dal salto per planare in discesa, a 12 MP al secondo. Rilascia per scendere rapidamente |
+| W, ↑ oppure Spazio | Salta. Davanti a una scala W e ↑ salgono, Spazio salta sempre. Premi di nuovo in aria per la capriola. Mantieni premuto dal salto per planare in discesa, a 12 MP al secondo. Rilascia per scendere rapidamente |
 | E | Raccogli l’arma sul piedistallo, sali su una scala o agganciati a un anello |
 | ↓ oppure S | Abbassati a terra per schivare i tiri alti. Premi su un ripiano attraversabile per attraversarlo. In aria accelera la discesa |
 | R | Riponi l’arma sulla schiena per usare il karate. Ripremi per estrarla. Puoi anche fare clic sul nome dell’arma sotto le barre HP e MP |
 | F | Para a terra o in aria. Una parata perfetta aggiunge il 35% di danni al primo contrattacco con J o K entro 0,9 secondi |
 | J | Attacco rapido. Con l’arco scocchi una freccia |
 | K | Attacco pesante. Spezza la guardia del Tengu e infligge più danni in aria |
-| L | Premi per l’onda rapida, tieni premuto per 0,75 secondi per la carica completa |
+| L | Premi per l’onda rapida. Carica 0,75 secondi per l’onda piena o 1,4 secondi per l’Onda del drago |
 | A due volte, D due volte oppure Maiusc | Scatto evasivo, anche in aria, per 10 MP |
 | Esc oppure P | Pausa e inventario |
 | M | Attiva o disattiva l’audio |
@@ -106,9 +106,15 @@ Ogni nuova arma della stessa famiglia aumenta il danno di base. Cambiano anche v
 | 9 | KJ | JKJ | KKJ | Doppio colpo e scudo per un secondo |
 | 10 | JJK | KJJ | JKK | Tre colpi a 360° o tre frecce perforanti |
 
+## Onda del drago
+
+Quando la barra MP diventa dorata, tieni premuto **L**, **KI** sul touch oppure **Y / Triangolo** sul gamepad. Rilascia quando la seconda barra è piena, dopo 1,4 secondi. Se continui a tenere premuto, il colpo parte da solo. Il drago attraversa le maschere, distrugge i proiettili e colpisce con sei impulsi e una scarica finale. Puoi muoverti e saltare mentre il fascio è attivo.
+
+La tecnica usa 90 MP, oppure 75 con Cuore azzurro. Se rilasci prima che la barra dorata sia piena, lanci la consueta onda Ki. I colpi del drago non rigenerano MP. Per provarlo con 100 MP senza modificare la partita apri [l’allenamento del drago](https://andreavullo.github.io/fuori-dal-dojo-gioco/#drago). Puoi anche [rivedere il prologo](https://andreavullo.github.io/fuori-dal-dojo-gioco/#prologo).
+
 ## Sopra le nuvole
 
-Vicino alla partenza sali sul tetto e cerca la seconda scala. Rilascia E per fermarti e spostati di lato per uscire dalla scala. Segui le monete fino al percorso segreto del livello.
+Vicino alla partenza sali sul tetto e cerca la seconda scala. Tieni E o la freccia touch verso l’alto mentre ti avvicini. Puoi anche premere W o ↑ sulla scala. Rilascia per fermarti, tieni S o ↓ per scendere e spostati di lato per uscire. Segui le monete fino al percorso segreto del livello.
 
 Per superare il burrone, premi E una volta sotto l’anello. Oscilla con ← e →, poi premi Spazio quando ti muovi verso la destinazione. Mantieni la direzione per un lancio lungo oppure rilasciala per atterrare più vicino. Con E o ↓ lasci la fune senza saltare.
 

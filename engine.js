@@ -20,7 +20,7 @@
     lucky:['Gatto dorato','Le monete valgono doppio.'],
     boots:['Passo del vento','Scatto più frequente e corsa più rapida.'],
     shield:['Armatura','Subisci il 18% di danni in meno.'],
-    ki:['Cuore azzurro','L’onda Ki costa 35 anziché 50.'],
+    ki:['Cuore azzurro','Onda Ki a 35 MP e Onda del drago a 75 MP.'],
     heart:['Vigore','Aumenti di 25 i PV massimi e recuperi 25 PV.'],
     magnet:['Pietra lunare','Attiri le monete anche da lontano.']
   };
@@ -142,6 +142,19 @@
   }
   function has(g,k){return g.run.relics.includes(k)}
   function waveCost(g){return has(g,'ki')?35:50}
+  const waveFull=.75,dragonReady=1.4,dragonAuto=1.95,extraMP=40;
+  const dragonFinish=1.62,dragonDuration=1.86;
+  function dragonCost(g){return waveCost(g)+extraMP}
+  // La simulazione e il disegno condividono la posizione del palmo, la
+  // direzione e l'avanzamento del fronte, anche durante un salto.
+  function dragonRay(p){
+    const a=p.attack;
+    if(!a?.dragon)return null;
+    const age=a.t-a.impact,angle=a.aim||0;
+    const end=clamp((age-dragonFinish)/(dragonDuration-dragonFinish),0,1);
+    return {age,angle,end,x:p.x+p.dir*43,y:p.y-(angle?100:73),
+      length:Math.min(960,36+age*3320),radius:40+22*end};
+  }
   function offers(g) {
     const pool=Object.keys(relics).filter(k=>!has(g,k));
     return Array.from({length:Math.min(3,pool.length)},()=>pool.splice(Math.floor(random(g)*pool.length),1)[0]);
@@ -367,11 +380,15 @@
       const threshold=!e.boss?0:Math.ceil(e.max*([0,.65,.30,0][e.bossPhase]));
       const damage=Math.min(n,e.hp-threshold);
       e.hp-=damage;e.flash=.12;
-      g.freeze=heavy?.044:.025;
-      ki(heavy?12:8);r.score+=Math.min(p.combo,8)*15;
+      const dragon=technique?.dragon;
+      g.freeze=dragon&&!technique.finalPulse ? .012 : heavy ? .044 : .025;
+      // I colpi successivi del fascio non ricaricano da soli un'altra finale.
+      if(!dragon)ki(heavy?12:8);
+      r.score+=Math.min(p.combo,8)*15;
       vfx(e.x,e.y-(e.boss?75:59),heavy?'heavy':'hit',dir);
       pop(e.x,e.y-(e.boss?140:106),String(damage),heavy?'#ffcd55':'#fff6de');
       e.vx=dir*(e.boss?70:heavy?280:137);
+      if(dragon&&!e.boss)e.vx=dir*(technique.finalPulse?475:54);
       const trait=technique?.trait;
       const follow=technique&&(technique.link||technique.pulse<technique.count-1);
       // I colpi di preparazione non devono spingere il bersaglio fuori
@@ -436,7 +453,7 @@
       }else if(!e.boss || e.hits%6===0 || trait==='stun'){
         e.phase='stun';e.timer=(heavy?.29:.16)*(e.elite?.72:1);e.follow=null;
         if(trait==='stun')e.timer=e.boss?.53:.87;
-        e.y=w.platforms[e.platform].y;
+        if(!dragon||!e.flight)e.y=w.platforms[e.platform].y;
       }
     }
     function collect(item) {
@@ -479,6 +496,8 @@
     // Comandi. Un piccolo buffer conserva i salti premuti prima dell'atterraggio.
     const move=Number(!!held.right)-Number(!!held.left);
     const blocking=held.guard||held.down;
+    const climbing=held.climb||held.up;
+    if(p.climbLock&&!climbing)p.climbLock=false;
     const crouching=()=>!!held.down&&w.platforms[p.on]?.kind==='ground'&&
       !p.guard&&!p.attack&&!p.stun&&!p.dash;
     p.glide=0;
@@ -535,11 +554,19 @@
       const floor=w.platforms[p.on];
       const attached=p.hook||p.ladder;
       const pickup=pressed.climb&&!p.buffer&&weaponNear(g);
+      const handsFree=!p.attack&&!p.inputs.length&&!held.punch&&!held.kick&&!held.wave;
+      const grab=pressed.climb||pressed.up&&handsFree;
+      // Si può tenere E o Su prima di raggiungere i pioli. I ganci
+      // richiedono un nuovo impulso, anche all'uscita in cima alla scala.
+      const autoClimb=climbing&&!p.climbLock&&handsFree&&!blocking&&!held.jump&&!p.drop&&!p.dashBuffer;
       if(attached){
         const onRope=!!p.hook;
-        const dismount=p.ladder&&move&&(!p.gripTime||pressed.left||pressed.right);
+        // La direzione usata per avvicinarsi alla scala non deve staccare
+        // il giocatore se sta ancora salendo in diagonale.
+        const dismount=p.ladder&&move&&((!climbing&&!held.down)||(!p.gripTime&&(pressed.left||pressed.right)));
         const release=onRope?(pressed.climb||pressed.down||pressed.guard):pressed.guard;
         if(p.buffer||release||dismount||(p.dashBuffer&&!p.dodge)){
+          if(climbing)p.climbLock=true;
           if(p.buffer){
             // Una spinta verso l'alto si somma alla velocità tangenziale
             // già acquisita. Rimane disponibile il salto in aria.
@@ -558,9 +585,9 @@
         p.drop=.12;p.on=-1;p.y+=5;p.vy=123;p.buffer=0;p.guard=false;p.lift=0;
       }else if(pickup){
         takeWeapon(pickup);
-      }else if((pressed.climb||(pressed.up&&!p.attack&&!p.inputs.length&&!held.punch&&!held.kick&&!held.wave))&&!p.buffer){
+      }else if((grab||autoClimb)&&!p.buffer){
         const ladder=ladderNear(g);
-        const anchor=!ladder&&hookNear(g);
+        const anchor=grab&&!ladder&&hookNear(g);
         if(ladder||anchor){
           interrupt();p.on=-1;p.guard=false;
           p.air=p.flip=p.lift=p.launch=p.coyote=p.buffer=p.dashBuffer=p.sprint=p.drop=0;
@@ -632,7 +659,7 @@
             if(a.signature||a.ultimate)sfx('combo');
           }else{
             const heavy=key==='kick'||p.chain===2||wave;
-            p.attack={key,t:0,hits:[],heavy,impact:wave?.75:heavy?.12:.061,duration:wave?1.05:heavy?.375:.243,
+            p.attack={key,t:0,hits:[],heavy,impact:wave?waveFull:heavy?.12:.061,duration:wave?1.05:heavy?.375:.243,
               aim:0};
             if(!wave){p.chain=heavy?0:p.chain+1;p.chainTime=.58}
             else{ki(-waveCost(g));p.chainTime=p.chain=0;p.chainText=''}
@@ -646,7 +673,7 @@
     if(p.hook){
       swing(p,w,move,dt);
     }else if(p.ladder){
-      const l=p.ladder,dy=held.down?225:held.climb||held.up?-218:0;
+      const l=p.ladder,dy=held.down?225:climbing?-218:0;
       p.vy=dy;p.y=clamp(p.y+dy*dt,l.y,l.bottom);
       p.rung+=Math.abs(dy)*dt;
       if(p.rung>=54){sfx('climb');p.rung-=54}
@@ -754,11 +781,19 @@
       if(a.shot&&a.pulse<a.count-1)a.aim=Tecniche.aim(g,a);
       if(a.key==='wave'&&!a.started){
         if(window.Tecniche)a.aim=Tecniche.aim(g,a);
-        // Una pressione breve conserva l'attacco rapido. Tenendo il
-        // pulsante l'onda si espande ed esce da sola a piena carica.
+        // Il primo scatto di carica rimane disponibile con 50 MP. Solo
+        // chi mantiene il comando oltre la soglia apre la seconda carica.
+        if(held.wave&&a.t+1e-6>=waveFull&&r.ki>=extraMP){
+          a.impact=dragonAuto;a.duration=dragonAuto+.28;
+          a.dragonCharge=clamp((a.t-waveFull+1e-6)/(dragonReady-waveFull),0,1);
+          if(!a.ready&&a.dragonCharge>=1){
+            a.ready=true;sfx('dragonReady');
+            vfx(p.x+p.dir*39,p.y-(a.aim?100:75),'power',p.dir);
+          }
+        }
         if(!held.wave)a.impact=Math.min(a.impact,Math.max(.115,a.t));
         if(a.t>=.15&&!a.charging){a.charging=true;sfx('charge');vfx(p.x+p.dir*(a.aim?43:32),p.y-(a.aim?100:75),'power',p.dir)}
-        p.charge=clamp((a.t-.15)/.60,0,1);
+        p.charge=clamp((a.t-.15)/(waveFull-.15),0,1);
       }
       if(a.t>=a.impact&&!a.started){
         a.started=true;
@@ -766,10 +801,17 @@
           const power=p.charge,charged=power>=.999;
           a.duration=a.t+.28;
           if(charged){r.charged++;vfx(p.x+p.dir*(a.aim?43:47),p.y-(a.aim?100:73),'burst',p.dir)}
-          const angle=a.aim||0,speed=718+power*228;
-          g.projectiles.push({x:p.x+p.dir*43,y:p.y-(angle?100:73),vx:p.dir*speed*Math.cos(angle),
-            vy:speed*Math.sin(angle),good:true,ttl:1.08,hits:[],power,charged});
-          sfx(charged?'burst':'wave');p.charge=0;
+          if(a.ready&&r.ki>=extraMP){
+            ki(-extraMP);a.dragon=true;a.impact=a.t;a.duration=a.t+dragonDuration;
+            a.beat=-1;a.spent=[];p.flip=0;
+            sfx('dragon');
+          }else{
+            const angle=a.aim||0,speed=718+power*228;
+            g.projectiles.push({x:p.x+p.dir*43,y:p.y-(angle?100:73),vx:p.dir*speed*Math.cos(angle),
+              vy:speed*Math.sin(angle),good:true,ttl:1.08,hits:[],power,charged});
+            sfx(charged?'burst':'wave');
+          }
+          p.charge=0;
         }else if(!a.family)sfx(p.on<0?(a.heavy?'airKick':'airPunch'):a.heavy?'kick':'punch');
       }
       if(a.started&&a.family){
@@ -939,6 +981,35 @@
       }
     }
     if(g.marks.length)g.marks=g.marks.filter(m=>m.time>((biome===1||biome===4)?-.34:0));
+    // Fronte continuo contro i proiettili, sei impulsi e una scarica finale
+    // contro i corpi. Una sola attivazione non può saltare le fasi dell'Oni.
+    const ray=dragonRay(p);
+    if(ray){
+      const a=p.attack,cs=Math.cos(ray.angle),sn=Math.sin(ray.angle);
+      const touches=(x,y,radius)=>{
+        const dx=(x-ray.x)*p.dir,dy=y-ray.y,along=dx*cs+dy*sn;
+        return dx>=-50 && along>=-46 && along<=ray.length+radius &&
+          Math.abs(dy*cs-dx*sn)<ray.radius+radius;
+      };
+      for(const q of g.projectiles)if(!q.good&&q.ttl>0&&touches(q.x,q.y,13)){
+        q.ttl=0;vfx(q.x,q.y,'parry',p.dir);
+      }
+      const beat=ray.age<.32?0:Math.min(6,1+Math.floor((ray.age-.32)/.26));
+      if(beat!==a.beat){
+        a.beat=beat;a.hits=[];a.finalPulse=beat===6;
+        if(beat)sfx(a.finalPulse?'dragonEnd':'dragonPulse');
+        if(a.finalPulse)vfx(ray.x,ray.y,'burst',p.dir);
+      }
+      for(const e of w.enemies){
+        if(!e.hp||a.hits.includes(e.id)||a.spent.includes(e.id)||e.phase==='chant')continue;
+        if(!touches(e.x,e.y-(e.boss?73:55),e.boss?52:38))continue;
+        const phase=e.bossPhase;
+        hit(e,a.finalPulse?70:24,p.dir,true,a);a.hits.push(e.id);
+        if(e.bossPhase!==phase)a.spent.push(e.id);
+        if(a.finalPulse)vfx(e.x,e.y-56,'burst',p.dir);
+      }
+      for(const o of w.items)if(!o.used&&(o.kind==='crate'||o.kind==='chest')&&touches(o.x,o.y-25,24))open(o);
+    }
     for(const q of g.projectiles){
       if(q.ttl<=0 || (!oni.hp&&q.owner===oni.id)){q.ttl=0;continue}
       const lastY=q.y;
@@ -997,5 +1068,5 @@
     }
   }
   function fireOn(g,h){return (g.t+h.x*.1)%2.55<1.38}
-  window.Kumite={levels,names,relics,labels,guardians,fresh,stage,shop,price,next,tick,nearest,py,fireOn,waveCost,dashCost,glideRate,hookNear,ladderNear,hookReach,weaponNear,equip,sheathe,restoreWeapons};
+  window.Kumite={levels,names,relics,labels,guardians,fresh,stage,shop,price,next,tick,nearest,py,fireOn,waveCost,dragonCost,dragonRay,dashCost,glideRate,hookNear,ladderNear,hookReach,weaponNear,equip,sheathe,restoreWeapons};
 })();

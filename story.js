@@ -150,13 +150,14 @@
     return frame;
   }
   let shot;
-  function show(kind,g,done){
+  function show(kind,g,done,lastLabel){
     const lv=g.run.level,biome=Math.floor((lv-1)/2);
     const [oni,,color]=Kumite.guardians[biome];
     const boss=[[oni,encounters[lv-1][0]],['Tu',encounters[lv-1][1]]];
     const lines=kind==='boss'?boss:kind==='alba'?prologue:epilogue;
     const kit=g.run.equip;
     shot={kind,done,lines,biome,lv,color,idx:0,t:0,age:0,kit,
+      lastLabel:lastLabel||({ritorno:'RISULTATO',alba:'INIZIA',boss:'COMBATTI'})[kind],
       plate:kind==='boss'?null:costume(kind,kit)};
     $('chapter').textContent=kind==='alba'?'PROLOGO  /  L’ALBA':kind==='ritorno'?'EPILOGO  /  SHODAN':'DUELLO '+String(lv).padStart(2,'0')+'  /  '+Kumite.levels[lv-1];
     showLine();
@@ -166,7 +167,7 @@
     $('speaker').textContent=name;
     $('speaker').style.color=shot.kind==='boss'&&!shot.idx?shot.color:'#ffd765';
     $('words').textContent=words;
-    $('forward').firstChild.nodeValue=(shot.idx===shot.lines.length-1?(shot.kind==='ritorno'?'RISULTATO':shot.kind==='alba'?'INIZIA':'COMBATTI'):'AVANTI')+' ';
+    $('forward').firstChild.nodeValue=(shot.idx===shot.lines.length-1?shot.lastLabel:'AVANTI')+' ';
     $('line').classList.remove('in');void $('line').offsetWidth;$('line').classList.add('in');
     DojoAudio.sfx('dialogue');
     shot.age=0;paint(0);
@@ -215,7 +216,7 @@
           ctx.lineTo(divider-tilt,h);ctx.lineTo(x,h);ctx.closePath();ctx.clip();
           const k=h/s.plate.height*(1.015+(hero===focus?.065+.035*hold:0));
           const anchor=hero?divider*.53:(w+divider)*.5;
-          const offset=anchor-k*(hero?423:1550);
+          const offset=anchor-k*(hero?423:1565);
           ctx.drawImage(s.plate,Math.min(0,Math.max(w-s.plate.width*k,offset)),0,s.plate.width*k,s.plate.height*k);
           if(hero!==focus){ctx.fillStyle='#16093130';ctx.fillRect(0,0,w,h)}
           ctx.restore();

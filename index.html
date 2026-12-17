@@ -13,15 +13,15 @@
   <meta property="og:locale" content="it_IT">
   <meta property="og:site_name" content="Fuori dal Dojo">
   <link rel="icon" type="image/webp" href="fdd.webp">
-  <link rel="stylesheet" href="style.css?v=ca579997ed">
-  <link rel="stylesheet" href="mobile.css?v=ed41a3cdec">
+  <link rel="stylesheet" href="style.css?v=0d46fb2a55">
+  <link rel="stylesheet" href="mobile.css?v=077d5fb3da">
   <link rel="stylesheet" href="via.css?v=6cf5c4ee8b">
-  <script defer src="audio.js?v=053425a413"></script>
+  <script defer src="audio.js?v=e93f4dee29"></script>
   <script defer src="pixel.js?v=3676ae0e36"></script>
   <script defer src="world.js?v=f3ebee3554"></script>
   <script defer src="maschere.js?v=36cac3fc43"></script>
   <script defer src="tecniche.js?v=847cb03d07"></script>
-  <script defer src="engine.js?v=3f880d6b1f"></script>
+  <script defer src="engine.js?v=a71f05a677"></script>
   <script defer src="obi.js?v=acd80aa5e9"></script>
   <script defer src="defense.js?v=e179485a92"></script>
   <script defer src="alture.js?v=1bf7fc107d"></script>
@@ -31,13 +31,13 @@
   <script defer src="kata.js?v=a16b90c704"></script>
   <script defer src="armeria.js?v=76bc7e2766"></script>
   <script defer src="via.js?v=e25beed8fd"></script>
-  <script defer src="tutorial.js?v=94f14a8a43"></script>
-  <script defer src="render.js?v=ddabe8b56e"></script>
+  <script defer src="tutorial.js?v=475649790c"></script>
+  <script defer src="render.js?v=e66a7e80fd"></script>
   <script defer src="dojo.js?v=e66994643a"></script>
   <script defer src="classifica.js?v=bb34eb412b"></script>
-  <script defer src="story.js?v=81c1c031a7"></script>
-  <script defer src="input.js?v=f57bba4052"></script>
-  <script defer src="app.js?v=37ed17a735"></script>
+  <script defer src="story.js?v=0c52506186"></script>
+  <script defer src="input.js?v=f07a03e770"></script>
+  <script defer src="app.js?v=cf6d83ccb7"></script>
 </head>
 <body data-screen="menu">
 <svg xmlns="http://www.w3.org/2000/svg" width="0" height="0" aria-hidden="true" class="icons">
@@ -91,6 +91,11 @@
     <div class="readouts">
       <div class="status">
         <canvas id="portrait" width="144" height="144" aria-label="Stato del karateka"></canvas>
+        <div id="rank">
+          <canvas id="obi" width="62" height="28"></canvas>
+          <span id="grade"></span>
+          <div id="gradeProgress"><i></i></div>
+        </div>
         <div class="vitals"><span>HP</span><div class="meter"><div id="hp"></div></div><b id="hpText"></b></div>
         <div class="vitals"><span>MP</span><div class="meter"><div id="ki"></div></div><b id="kiText"></b></div>
         <div class="inventory">
@@ -108,7 +113,6 @@
         <div id="progress"></div>
       </div>
       <div class="score"><b id="score"></b> <small>PT</small>
-        <div id="rank"><canvas id="obi"></canvas><span id="grade"></span></div><div id="gradeProgress"><i></i></div>
         <div id="race"></div><div id="pace" hidden></div><div id="combo"></div><div id="comboMoves"></div>
       </div>
     </div>
@@ -117,7 +121,7 @@
     <div id="bossBar" hidden><div><span id="bossName"></span><span id="phase"></span></div><div class="meter"><div id="bossHp"></div></div></div>
     <div id="keybar">
       <span><kbd>A</kbd><kbd>D</kbd> Corri</span><span><kbd>W / ↑ / SPAZIO</kbd> Salta / plana</span><span><kbd>E</kbd> Raccogli / sali</span><span><kbd>J</kbd> Rapido</span>
-      <span><kbd>K</kbd> Forte</span><span id="waveLabel"><kbd>L</kbd> Onda Ki</span>
+      <span><kbd>K</kbd> Forte</span><span id="waveLabel"><kbd>L</kbd> <b id="waveText">Onda Ki</b></span>
       <span><kbd>S</kbd> Giù</span><span><kbd>F</kbd> Para</span><span id="dashLabel"><kbd>AA</kbd><kbd>DD</kbd> Scatto</span>
     </div>
   </section>
@@ -133,7 +137,7 @@
     <div class="combat">
       <button id="sheathe" data-key="sheathe" aria-label="Riponi l’arma" hidden><canvas width="96" height="96" hidden></canvas><svg viewBox="0 0 24 24"><use href="#i-punch"/></svg></button>
       <button data-key="dash" aria-label="Scatto"><svg><use href="#i-play"/></svg><svg><use href="#i-play"/></svg></button>
-      <button data-key="wave" aria-label="Onda Ki">KI</button>
+      <button id="castKi" data-key="wave" aria-label="Onda Ki">KI</button>
       <button data-key="punch" aria-label="Pugno"><svg><use href="#i-punch"/></svg></button>
       <button data-key="kick" aria-label="Calcio"><svg><use href="#i-kick"/></svg></button>
       <button data-key="jump" aria-label="Salto"><svg><use href="#i-play"/></svg></button>
@@ -151,9 +155,11 @@
       <span><kbd>S</kbd> Abbassati / scendi</span><span><kbd>E</kbd> Raccogli / sali</span>
       <span><kbd>ESC</kbd> Pausa</span><span><kbd>F</kbd> Parata</span>
     </div>
-    <p>Tieni premuto <b>Salto</b> per planare in discesa (12 MP/s). Lo scatto costa 10 MP. Tieni <b>L</b> per caricare l’onda Ki.</p>
+    <p>Tieni premuto <b>Salto</b> per planare in discesa (12 MP/s). Lo scatto costa 10 MP.</p>
+    <p><b>Onda del drago · 90 MP</b>. Tieni premuto <strong>L</strong>, <strong>Y</strong> o <strong>KI</strong> per 1,4 secondi. Rilascia quando la barra dorata è piena. Una pressione breve lancia l’onda Ki (50 MP).</p>
     <p>In aria premi <b>S</b> per scendere più in fretta. Frecce e onde mirano ai nemici in volo. Para all’ultimo istante e contrattacca entro <b>0,9 s</b> per infliggere il 35% di danni in più.</p>
-    <p>Parti a mani nude. Le tre risposte al maestro determinano l’arma che riceverai dopo la prima vittoria. Passaci sopra o premi <b>E</b> per raccoglierla. Tieni <b>E</b> sulle scale. Sui ganci oscilla e salta per lanciarti.</p>
+    <p>Parti a mani nude. Le tre risposte al maestro determinano l’arma che riceverai dopo la prima vittoria. Passaci sopra o premi <b>E</b> per raccoglierla.</p>
+    <p>Per salire tieni <b>E</b> mentre ti avvicini, oppure <b>W / ↑</b> davanti alla scala. Scendi con <b>S / ↓</b>. Spazio salta anche dalla scala. Sui ganci oscilla e salta per lanciarti.</p>
     <p>Premi <kbd>R</kbd> o tocca il pulsante sopra il pugno per riporre l’arma sulla schiena. Ripremilo per estrarla. In pausa, <b>Personalizza</b> mostra inventario e combo.</p>
     <p id="padGuide"><span id="padStatus" role="status"></span> · A salta, X attacca, B colpisce forte, Y onda. LB o LT para, RB scatta, RT raccoglie e usa gli appigli.</p>
     <label class="check"><input type="checkbox" id="cinema"> Mostra le scene e i dialoghi</label>

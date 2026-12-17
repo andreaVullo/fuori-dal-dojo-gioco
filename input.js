@@ -185,7 +185,7 @@
     viewport(resize);
     const menu=menus(),pads=new Map(),sent=new Set(),status=$('padStatus');
     const legends={A:'←',D:'→',SPAZIO:'A',E:'RT',J:'X',K:'B',L:'Y',F:'LB / LT',AA:'RB',
-      'A D':'Stick','AA / DD':'RB',ESC:'Start',S:'↓',R:'R3','W / ↑ / SPAZIO':'A','S / ↓':'↓',Salto:'A'};
+      'A D':'Stick','AA / DD':'RB',ESC:'Start',S:'↓',R:'R3','W / ↑ / SPAZIO':'A','W / ↑':'↑','S / ↓':'↓',Salto:'A'};
     const labels=[...document.querySelectorAll('#keybar kbd,#guide kbd,#guide p b')]
       .filter(el=>legends[el.textContent]).map(el=>[el,el.textContent]);
     let owner=null,screen='',question='',using=false,repeatAt=0,last=0,available=true;

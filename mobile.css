@@ -88,7 +88,7 @@ body:not([data-screen=menu]):not([data-screen=game]) #rotate{display:none}
 .turned #buffs{position:static}
 .turned .inventory{font-size:.86em}
 .turned .score{padding-right:calc(1.42 * var(--tool))}
-.turned #rank,.turned #pace,.turned #race{font-size:.81em}
+.turned #pace,.turned #race{font-size:.81em}
 .turned .path{grid-row:1;grid-column:2;width:100%;margin-top:0}
 .turned .area,.turned #secret{font-size:min(3.25vw,calc(1.9 * var(--vw)))}
 .turned #tip{top:21%;font-size:clamp(12px,4vw,23px);max-width:79%;min-width:0}
@@ -158,7 +158,7 @@ body:not([data-screen=menu]):not([data-screen=game]) #rotate{display:none}
 }
 @media (orientation:portrait) and (min-aspect-ratio:3/5){
   body:not(.turned) #hud{font-size:min(2.12vw,calc(1.34 * var(--vh)))}
-  body:not(.turned) #hud .path{margin-top:3em}
+  body:not(.turned) #hud .path{margin-top:.65em}
   body:not(.turned) .area{font-size:3.3vw}
   body:not(.turned) #bossBar{top:calc(var(--top) + 15.3em)}
 }
