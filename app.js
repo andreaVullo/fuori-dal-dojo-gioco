@@ -2,7 +2,7 @@
   'use strict';
   const $=id=>document.getElementById(id);
   const K=window.Kumite, A=window.DojoAudio;
-  const keys={ArrowLeft:'left',ArrowRight:'right',KeyA:'left',KeyD:'right',KeyS:'guard',ArrowDown:'down',KeyW:'up',ArrowUp:'up',KeyE:'climb',Space:'jump',ShiftLeft:'dash',ShiftRight:'dash',KeyJ:'punch',KeyK:'kick',KeyL:'wave'};
+  const keys={ArrowLeft:'left',ArrowRight:'right',KeyA:'left',KeyD:'right',KeyS:'down',KeyF:'guard',ArrowDown:'down',KeyW:'up',ArrowUp:'up',KeyE:'climb',Space:'jump',ShiftLeft:'dash',ShiftRight:'dash',KeyJ:'punch',KeyK:'kick',KeyL:'wave'};
   const digits=n=>String(n).padStart(6,'0');
   const storage='fuoridaldojo.gioco.demo.1.';
   const D=window.Dojo;
@@ -15,27 +15,31 @@
   let best=Math.max(0,Math.min(11,Number(read('belt'))||0));
   let board=[],lastEntry,prior='menu',matchOrigin='menu',pending,showBoss=false,rankTime=0;
   let rival=null,kitOrigin='menu',nextExercise=null,portraitKey='',trainingSeen=read('tutorial')==='1';
-  let kit=Armeria.clean(null,best);
-  try{kit=Armeria.clean(JSON.parse(read('kit')),best)}catch{}
+  let kit=Armeria.clean(null);
+  try{kit=Armeria.clean(JSON.parse(read('kit')))}catch{}
+  function worn(r){
+    if(!r)return kit;
+    return Armeria.clean({...kit,family:r.equip.family,tier:r.equip.tier},r.weapons);
+  }
   function openKit(){
     if(!ready||g?.tutorial)return;
     kitOrigin=screen;
-    view('locker');Armeria.show(kit,best);
+    const r=(g||saved)?.run;
+    view('locker');Armeria.show(worn(r),r);
   }
   function applyKit(){
-    kit=Armeria.kit();write('kit',JSON.stringify(kit));
+    const selection=Armeria.kit();
+    if((g||saved)&&!K.equip(g||saved,selection))return;
+    // Un nuovo tentativo eredita solo l'aspetto, anche dopo uno Sprint.
+    kit=Armeria.clean(selection);write('kit',JSON.stringify(kit));
     if(g){
-      g.run.equip={...kit};
-      g.p.chain=0;g.p.chainText='';g.p.chainTime=0;g.p.inputs=[];
-      resetCam=true;save();
-    }else if(saved){
-      saved.run.equip={...kit};write('game',JSON.stringify(saved));
-    }
+      resetCam=true;hud();save();
+    }else if(saved)write('game',JSON.stringify(saved));
     view(kitOrigin);
   }
   function lesson(after){
     nextExercise=after;g=Tutorial.create();
-    g.run.equip={...kit,family:'hand',tier:1};
+    g.run.equip={...kit};g.w.weapons=[];
     Obi.set(0);A.stage(1,false);
     tipTime=rankTime=0;
     for(const id of ['promoted','tip','secret','bossBar'])$(id).hidden=true;
@@ -80,7 +84,11 @@
   const curioSet=new Set((read('curios')||'').split(',').map(Number).filter(n=>n>0&&n<=10));
   try{
     const old=JSON.parse(read('game'));
-    if(old && ['play','shop'].includes(old.state) && old.run?.level>=1 && old.run.level<=10 && old.w?.enemies?.length===10)saved=old;
+    if(old && ['play','shop'].includes(old.state) && old.run?.level>=1 && old.run.level<=10 && old.w?.enemies?.length===10){
+      K.restoreWeapons(old);
+      if(!read('kit'))kit=Armeria.clean(old.run.equip);
+      saved=old;
+    }
   }catch{}
   function save() {
     if(!g||g.tutorial||g.run.sprint||!['play','shop'].includes(g.state))return;
@@ -179,7 +187,7 @@
     view('story');Story.show(kind,g,done);
   }
   function run(level,opening=false){
-    g=level;g.run.equip={...kit};resetCam=true;tipTime=0;$('tip').hidden=true;
+    g=level;K.equip(g,worn(g.run));resetCam=true;tipTime=0;$('tip').hidden=true;
     showBoss=false;rankTime=0;$('promoted').hidden=true;
     D.begin(g);promotion();
     const r=g.run;
@@ -290,6 +298,14 @@
   function hud(){
     const {p,run:r}=g;
     $('keybar').hidden=r.level>1||!!g.tutorial;
+    const weapon=$('heldWeapon'),{family,tier}=r.equip;
+    if(weapon&&weapon.dataset.id!==family+tier){
+      weapon.dataset.id=family+tier;
+      weapon.hidden=family==='hand';
+      weapon.title=Armeria.names[family][tier-1];
+      weapon.style.color=Armeria.colors[tier-1];
+      weapon.textContent=weapon.hidden?'':({sword:'SPADA',bow:'ARCO',spear:'LANCIA'})[family]+' · '+tier;
+    }
     if(g.tutorial){
       set('exerciseText',Tutorial.hint(g));
       set('tutorialSkip',document.body.classList.contains('playingPad')?'START · SALTA':'SALTA ▸');
@@ -302,7 +318,7 @@
     const pad=document.body.classList.contains('playingPad');
     const chain=p.chainTime&&p.chainText?p.chainText:'';
     set('comboMoves',chain.split('').map(k=>pad?k==='J'?'X':'B':k).join(' › '));
-    set('hpText',r.hp);set('kiText',r.ki);
+    set('hpText',r.hp);set('kiText',Math.floor(r.ki));
     $('hp').style.transform='scaleX('+r.hp/r.max+')';
     $('ki').style.transform='scaleX('+r.ki/100+')';
     set('coins',r.coins);set('lives',r.lives);set('scrolls',g.sigils+'/3');set('score',digits(r.score));
@@ -339,11 +355,16 @@
     g.w.enemies.forEach((e,i)=>$('markers').children[i].classList.toggle('done',!e.hp));
     const wave=r.ki>=K.waveCost(g);
     $('waveLabel').classList.toggle('lit',wave);
-    $('dashLabel').classList.toggle('cool',p.dodge>0);
+    $('dashLabel').classList.toggle('cool',p.dodge>0||r.ki<K.dashCost);
     for(const b of buttons){
-      if(b.dataset.key==='climb')b.classList.toggle('reach',!!(p.hook||p.ladder||K.hookNear(g)||K.ladderNear(g)));
+      if(b.dataset.key==='climb'){
+        const pickup=K.weaponNear(g);
+        b.classList.toggle('reach',!!(pickup||p.hook||p.ladder||K.hookNear(g)||K.ladderNear(g)));
+        const action=pickup?'Raccogli '+Armeria.names[pickup.family][pickup.tier-1]:'Scala o gancio';
+        if(b.getAttribute('aria-label')!==action)b.setAttribute('aria-label',action);
+      }
       if(b.dataset.key==='wave')b.classList.toggle('cool',!wave);
-      if(b.dataset.key==='dash')b.classList.toggle('cool',p.dodge>0);
+      if(b.dataset.key==='dash')b.classList.toggle('cool',p.dodge>0||r.ki<K.dashCost);
     }
     const buffs=['rage','shield','magnet','burn','stun'].filter(k=>p[k]>0&&!(k==='stun'&&p.burn));
     const labels={rage:'Furia',shield:'Scudo',magnet:'Magnete',burn:'Fuoco',stun:'Stordito'};
@@ -364,6 +385,11 @@
       if(val&&!g.metBoss){g.metBoss=true;showBoss=true}
     }
     else if(type==='phase')A.phase(val);
+    else if(type==='weapon'){
+      const {family,tier}=val;
+      emit('toast',{text:Armeria.names[family][tier-1]+' · Liv. '+tier});
+      saveAge=3;
+    }
     else if(type==='checkpoint')saveAge=3;
     else if(type==='secret'){
       curioSet.add(g.run.level);write('curios',[...curioSet].join(','));

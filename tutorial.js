@@ -24,7 +24,7 @@
     return g;
   }
   const controls={
-    keyboard:['→','Spazio','J','K','↓','L'],
+    keyboard:['→','Spazio','J','K','F','L'],
     touch:['→','Salto','Pugno','Calcio','Scudo','Ki'],
     pad:['Stick →','A','X','B','LB','Y']
   };
@@ -48,7 +48,7 @@
     const e=w.enemies[0];
     const select=keys=>Object.fromEntries(keys.map(k=>[k,!!held[k]]));
     const tap=keys=>Object.fromEntries(keys.map(k=>[k,!!pressed[k]]));
-    const buttons=[['left','right'],['jump','up'],['punch','kick'],['guard','down'],['wave']][t.step];
+    const buttons=[['left','right'],['jump'],['punch','kick'],['guard'],['wave']][t.step];
     const down=select(buttons),edge=tap(buttons);
     t.time+=dt;
     if(t.step>0){
@@ -58,7 +58,7 @@
     if(t.step===3){
       // La maschera avvisa e aspetta una guardia effettiva. Anche se il
       // giocatore lascia i comandi, il pugno non parte contro di lui.
-      if(t.time<.72||!p.guard||!(down.guard||down.down)||p.on<0){
+      if(t.time<.72||!p.guard||!down.guard||p.on<0){
         e.phase='wind';e.move='punch';e.delay=.72;e.timer=Math.max(.04,.72-t.time);
       }else{
         e.phase='strike';e.move='punch';e.connected=false;e.timer=.13;

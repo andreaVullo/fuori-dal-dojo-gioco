@@ -30,6 +30,21 @@
     return Math.floor(310*airTime)-74;
   }
 
+  // La strada principale offre sempre le tre famiglie prima del secondo
+  // tratto. L'ordine varia senza consumare i numeri casuali della mappa.
+  function weaponStands(w,{seed,level,master}) {
+    const start=w.platforms[0],camp=w.checkpoints[0];
+    const families=['sword','bow','spear'];
+    const random=dice((seed^0x216c490b)>>>0,level);
+    if(level>1||master)random.shuffle(families);
+    const points=[
+      [221,start.y],
+      [start.x+start.w-random.int(111,131),start.y],
+      [camp.x+random.int(213,278),camp.y]
+    ];
+    return points.map(([x,y],i)=>({x,y,family:families[i],tier:level,taken:false}));
+  }
+
   function generate(seed, level, master=false) {
     level=Math.min(10,Math.max(1,level|0));
     const {int,roll,shuffle}=dice((master?seed^0x7e72adc3:seed)>>>0,level);
@@ -203,7 +218,7 @@
         }
         if (room.kind==='start') {
           opponent(int(592,624));
-          coins(226,y-43,370,y-43,4);
+          coins(283,y-43,397,y-43,4);
           add('crate',451,y);
           const roof=firstRoof=shelf(int(304,324),y-121,225);
           add(powers.pop(),roof.x+113,roof.y-47);
@@ -323,8 +338,9 @@
     // Gli anelli sopra le trappole sono raggiungibili da terra.
     for(const h of hazards)hook(h.x+Math.floor(h.w/2),h.y-int(234,258));
     const ceiling=Math.min(...hooks.map(p=>p.y), ...platforms.map(p=>p.y-(p.amp||0)))-340;
-    return {width,spawn:{x:145,y:platforms[0].y},exit:{x:width-92,y:prev.y},
+    const weapons=weaponStands({platforms,checkpoints},{seed,level,master});
+    return {width,spawn:{x:145,y:platforms[0].y},exit:{x:width-92,y:prev.y},weapons,
       platforms,enemies,items,hazards,checkpoints,ladders,hooks,secret,ceiling};
   }
-  window.DojoWorld={generate};
+  window.DojoWorld={generate,weaponStands};
 })();

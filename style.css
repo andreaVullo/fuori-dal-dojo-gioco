@@ -166,10 +166,13 @@ kbd{font:inherit;display:inline-grid;place-items:center;min-width:1.85em;padding
 #touch [data-key=kick]{--tone:#84eeae}
 #touch [data-key=wave]{--tone:#5be6ff}
 #touch [data-key=dash] svg{width:.88em}
-#touch :is([data-key=dash],[data-key=wave],[data-key=down]){position:absolute;bottom:calc(var(--pad)*1.13);width:calc(var(--pad)*.83);height:calc(var(--pad)*.83);font-size:calc(var(--pad)*.28)}
+#touch :is([data-key=dash],[data-key=wave],[data-key=guard],[data-key=up],[data-key=climb]){position:absolute;bottom:calc(var(--pad)*1.13);width:calc(var(--pad)*.83);height:calc(var(--pad)*.83);font-size:calc(var(--pad)*.28)}
 #touch [data-key=dash]{right:0}
 #touch [data-key=wave]{right:calc(var(--pad)*1.03)}
-#touch [data-key=down]{left:calc(var(--pad)*.49)}
+#touch [data-key=down]{order:1}
+#touch [data-key=right]{order:2}
+#touch [data-key=guard]{left:0;--tone:#b7cdff}
+#touch [data-key=up]{left:calc(50% - var(--pad)*.415)}
 .touching #keybar{display:none}
 @media (min-aspect-ratio:1/1) and (max-aspect-ratio:13/10){
   :root{--button:32vw}
@@ -190,7 +193,7 @@ kbd{font:inherit;display:inline-grid;place-items:center;min-width:1.85em;padding
   .inventory{font-size:1.1em}
   #buffs{position:absolute;left:0;top:6.4em}
   #tip{top:29%;font-size:min(4vw,2.3dvh)}
-  #touch{--pad:min(15.7vw,9.3dvh)}
+  #touch{--pad:min(13.45vw,8.9dvh)}
   .move,.combat{bottom:max(2.4dvh,var(--safe))}
   #keybar{flex-wrap:wrap;font-size:3.75vw;gap:1em}
   .keys{gap:.65em .38em}
@@ -225,8 +228,7 @@ kbd{font:inherit;display:inline-grid;place-items:center;min-width:1.85em;padding
 }
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 @media(orientation:landscape) {
-  #touch [data-key=down]{left:0}
-  #touch :is([data-key=dash],[data-key=wave],[data-key=down]){background:#14092b99}
+  #touch :is([data-key=dash],[data-key=wave],[data-key=guard],[data-key=up]){background:#14092b99}
 }
 @media(max-aspect-ratio:999/1000){
   #shop{padding-inline:3vw}
@@ -435,8 +437,7 @@ h1{
  h1{top:12.9%}
 }
 
-#touch [data-key=climb]{position:absolute;bottom:calc(var(--pad)*1.13);left:calc(var(--pad)*1.11);width:calc(var(--pad)*.83);height:calc(var(--pad)*.83);font-size:calc(var(--pad)*.27);--tone:#6ff4e3;background:#14092bcc}
-#touch [data-key=down]{left:0}
+#touch [data-key=climb]{right:0;--tone:#6ff4e3;background:#14092bcc}
 #touch [data-key=climb].reach{box-shadow:0 0 .45em #2df5ff,inset 0 0 15px #35caca99}
 #keybar{font-size:min(1.33vw,2.4dvh);gap:min(1.22vw,2dvh)}
 #secret{display:flex;align-items:center;justify-content:center;gap:.45em;color:#9cfff2;font:700 min(1.7vw,3.3dvh)/1.25 Oswald,sans-serif;white-space:nowrap;text-shadow:0 2px 3px #140820;text-transform:uppercase}
@@ -451,7 +452,7 @@ h1{
   #keybar{font-size:3vw}
 }
 @media(orientation:landscape) and (max-height:490px) {
-  #touch [data-key=climb]{background:#14092b88;left:calc(var(--pad)*1.1)}
+  #touch [data-key=climb]{background:#14092b88}
   #secret{font-size:3.25dvh}
 }
 
@@ -553,3 +554,7 @@ h1{
 .turned #hud #buffs{position:static;font-size:1em}
 .turned #hud .path{margin-top:0}
 .turned #exercise{top:12%;width:auto;white-space:nowrap;font-size:3.85vw}
+#heldWeapon{font:600 1.32em/1 Oswald,sans-serif;white-space:nowrap;letter-spacing:.03em}
+#kitPaths{display:grid;row-gap:.2em;border-top:1px solid #73506f;padding-top:.32em;font-size:.94em}
+#kitPaths b{font:400 .72em Arcade,monospace;color:#ffe08c}
+#kitPaths:empty{display:none}

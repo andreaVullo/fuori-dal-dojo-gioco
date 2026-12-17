@@ -47,6 +47,8 @@
     belts:'closeBelts',confirm:'cancel',shop:'advance'};
   const close={break:'resume',guide:'back',board:'closeBoard',match:'closeMatch',
     confirm:'cancel',belts:'closeBelts',result:'return',locker:'closeLocker'};
+  // LB/LT per la parata. Croce e levetta verticali restano direzioni
+  // indipendenti (mira e accovacciata), solo A invia il salto.
   const keys=['jump','kick','punch','wave','guard','dash','guard','climb',null,'start',null,null,'up','down','left','right'];
 
   // L'isteresi impedisce che una levetta ferma fra due posizioni generi
@@ -173,13 +175,17 @@
   function init({input,resize,pause}){
     viewport(resize);
     const menu=menus(),pads=new Map(),sent=new Set(),status=$('padStatus');
-    const legends={A:'←',D:'→',SPAZIO:'A',E:'RT',J:'X',K:'B',L:'Y','↓':'↓ / LB',AA:'RB'};
-    const labels=[...document.querySelectorAll('#keybar kbd')].map(el=>[el,el.textContent]);
+    const legends={A:'←',D:'→',SPAZIO:'A',E:'RT',J:'X',K:'B',L:'Y',F:'LB / LT',AA:'RB',
+      'A D':'Stick','AA / DD':'RB',W:'↑',S:'↓','W / ↑':'↑','S / ↓':'↓',Salto:'A'};
+    const labels=[...document.querySelectorAll('#keybar kbd,#guide kbd,#guide p b')]
+      .filter(el=>legends[el.textContent]).map(el=>[el,el.textContent]);
     let owner=null,screen='',using=false,repeatAt=0,last=0,available=true;
     function combo(){
-      const el=$('kitCombo'),code=el.textContent;
-      const translated=using?code.replace(/J/g,'X').replace(/K/g,'B'):code.replace(/X/g,'J').replace(/B/g,'K');
-      if(code!==translated)el.textContent=translated;
+      for(const el of document.querySelectorAll('#kitCombo,#kitPaths b')){
+        const code=el.textContent;
+        const translated=using?code.replace(/J/g,'X').replace(/K/g,'B'):code.replace(/X/g,'J').replace(/B/g,'K');
+        if(code!==translated)el.textContent=translated;
+      }
     }
     function feedback(state){
       if(using===state)return;

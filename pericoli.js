@@ -1,5 +1,4 @@
-// Fuoco e trappole sono ancorati al piano di collisione. Il pennacchio
-// sale dal bordo del braciere e non sposta mai il punto d'appoggio.
+// Il piede delle trappole resta fisso. I fronti caldi salgono e si separano.
 (() => {
   'use strict';
   const still=matchMedia('(prefers-reduced-motion: reduce)');
@@ -7,72 +6,61 @@
   const frames=[];
   let light;
   const palette=['#bd122a','#ff3216','#ff6811','#ff9808','#ffcb14','#ffeb52','#fff7a4','#fffef2'];
-  const tongues=[
-    // ascissa alla base, quota, larghezza, fase
-    [-.74,.44,.36,1.3],[-.43,.67,.40,3.8],[-.09,.94,.46,.2],
-    [ .28,.71,.40,2.4],[ .63,.52,.34,4.7],[ .84,.32,.22,1.2]
-  ];
   function box(c,x,y,w,h,color){
     c.fillStyle=color;c.fillRect(Math.round(x),Math.round(y),Math.round(w),Math.round(h));
   }
+  // Campo di calore periodico. Ogni lingua ha una radice ellittica,
+  // una cresta mobile e una punta che può staccarsi mentre sale.
+  const tongues=[
+    [-.72,.44,.28,1.3],[-.43,.68,.37,4.1],[-.04,.94,.46,.2],
+    [.33,.72,.36,2.4],[.68,.51,.28,4.7]
+  ];
   function frame(t){
-    const n=still.matches?0:Math.floor(t*23)%24;
+    const n=still.matches?0:Math.floor(t*30)%42;
     if(frames[n])return frames[n];
     const im=document.createElement('canvas'),c=im.getContext('2d');
-    im.width=60;im.height=60;
-    const a=tau*n/24;
-    for(let i=0;i<60;i++){
-      const z=(i+.5)/60;
-      const wind=.066*Math.sin(a-z*6)+z*(.10+.10*Math.sin(10*z-2*a));
-      const strength=new Float32Array(60);
+    im.width=72;im.height=88;
+    const a=tau*n/42;
+    const field=new Float32Array(72);
+    for(let i=0;i<88;i++){
+      field.fill(0);
+      const z=(i-2)/76;
+      const wind=.042*Math.sin(a-z*6)+z*(.09+.13*Math.sin(10*z-2*a));
       for(const [x,h,w,phase] of tongues){
-        const height=h*(.92+.135*Math.sin(a*2+phase)+.055*Math.cos(a*3+phase*2));
-        const v=z/height;
-        if(v>1)continue;
-        const sway=Math.sin(9*v-2*a+phase)*.11+Math.sin(15*v-3*a+phase)*.063;
-        const center=x*(1-.18*v)+wind+v*sway;
-        const taper=Math.max(.035,(1-v)**.73);
-        const pulse=1+.22*Math.sin(17*v-3*a+phase)+.13*Math.sin(26*v-4*a+phase*2);
-        const radius=w*taper*pulse;
-        for(let j=0;j<60;j++){
-          const dx=Math.abs((j-29.5)/22-center);
-          if(dx>radius)continue;
-          const heat=(1-dx/radius)**.5*(1.09-.76*v);
-          strength[j]=Math.max(strength[j],heat);
+        const root=.16+.045*Math.cos(phase+2*a)+.035*Math.abs(x);
+        const height=h*(.91+.135*Math.sin(2*a+phase)+.055*Math.cos(3*a+phase*2));
+        const v=(z-root)/Math.max(.13,height-root);
+        if(z<root-.142||v>1)continue;
+        const u=Math.max(0,v);
+        const wave=16*z-3*a+phase;
+        const cx=x*(1-.2*u)+wind+u*(.155*Math.sin(10*z-2*a+phase)+.058*Math.sin(25*z-4*a+phase));
+        const neck=1+u*.85*Math.sin(wave)+u*.47*Math.sin(26*z-5*a+phase*2);
+        const radius=w*Math.pow(1-u,.62)*Math.max(0,neck);
+        if(radius<=0)continue;
+        const cap=(Math.min(0,z-root)/.142)**2;
+        for(let j=0;j<72;j++){
+          const d=((j-35.5)/27-cx)/radius;
+          const heat=(1-cap-d*d)*(.92-.65*u);
+          if(heat>field[j])field[j]=heat;
         }
       }
-      for(let j=0;j<60;j++){
-        const u=(j-29.5)/22;
-        // Une le lingue alla base, poi lascia tra loro canali più scuri.
-        const bed=1.05-z*2.15-Math.abs(u-wind)**2*1.03+.12*Math.sin(u*11+z*13-2*a);
-        const heat=Math.max(bed,strength[j]);
-        if(heat>0){
-          const index=Math.max(0,Math.min(7,Math.floor(heat*8.15-.52*z)));
-          box(c,j,59-i,1,1,palette[index]);
-        }else if(z>.45&&Math.abs(u-wind*1.9)<.35 &&
-          Math.sin(u*11+2*a-z*9)+Math.cos(z*21-3*a)>.47){
-          box(c,j,59-i,1,1,'#37152940');
-        }
+      for(let j=0;j<72;j++){
+        const u=(j-35.5)/27;
+        const bed=1.19-((z-.208+.029*Math.sin(7*u+2*a))/.195)**2-((u-wind)/.79)**2;
+        const heat=Math.max(bed,field[j]);
+        if(heat>0)box(c,j,87-i,1,1,palette[Math.min(7,Math.floor(heat*7.9))]);
       }
     }
     frames[n]=im;
     return im;
   }
-  // Alone morbido a goccia. Il bordo svanisce sia in alto sia ai lati.
   function backlight(){
     if(light)return light;
     light=document.createElement('canvas');
     light.width=84;light.height=80;
-    const d=light.getContext('2d'),img=d.createImageData(84,80);
-    for(let i=0;i<80;i++)for(let j=0;j<84;j++){
-      const z=1-i/79;
-      const u=Math.abs((j-41.5)/41.5);
-      const edge=Math.max(0,1-u/(1-.49*z));
-      const k=(i*84+j)*4;
-      img.data[k]=255;img.data[k+1]=65+Math.round(54*(1-z));img.data[k+2]=12;
-      img.data[k+3]=Math.round(210*edge**1.25*(1-z)**1.17);
-    }
-    d.putImageData(img,0,0);
+    const d=light.getContext('2d'),g=d.createRadialGradient(42,40,0,42,40,40);
+    g.addColorStop(0,'#ffb517d9');g.addColorStop(.4,'#ff5a0e91');
+    g.addColorStop(1,'#ff300000');d.fillStyle=g;d.fillRect(0,0,84,80);
     return light;
   }
   function embers(c,x,y,w,h,t,count,drift=10){
@@ -92,29 +80,30 @@
     const now=still.matches?0:t;
     c.save();
     c.imageSmoothingEnabled=false;
-    if(attached){
-      // I piccoli focolai sulle maniche e sulle caviglie si assottigliano
-      // anche verso il basso, senza il bordo piatto del braciere.
-      c.beginPath();
-      c.moveTo(x-w,y-h*1.3);
-      c.lineTo(x+w*2,y-h*1.3);
-      c.lineTo(x+w*2,y-h*.46);
-      c.lineTo(x+w*.6,y);
-      c.lineTo(x+w*.38,y-1);
-      c.lineTo(x-w,y-h*.36);
-      c.closePath();c.clip();
-    }
     c.imageSmoothingEnabled=true;
-    c.drawImage(backlight(),x-w*.72,y-h*1.22,w*2.44,h*1.22);
+    c.drawImage(backlight(),x-w*.61,y-h*1.10,w*2.22,h*1.60);
     c.imageSmoothingEnabled=false;
-    const count=Math.max(1,Math.min(6,Math.round(w/(h*.88))));
+    const count=Math.max(1,Math.min(7,Math.round(w/(h*.84))));
     const span=w/count;
     for(let i=0;i<count;i++){
-      const width=span*60/44;
-      const height=h*(1+.07*Math.sin(i*3+now*7));
+      const local=now+.37*(i%3)+.19*(i%2);
+      const width=span*(count>1?1.52:1.32);
+      const height=h*(1.14+.09*Math.sin(i*3+now*7));
       const mid=x+span*(i+.5);
-      c.drawImage(frame(now+.3*(i%3)+.19*(i%2)),Math.round(mid-width*.5),
-        Math.round(y-height),Math.ceil(width),Math.ceil(height));
+      const lift=(attached?.035:.065)*h*(1+Math.sin(8*local));
+      c.drawImage(frame(local),Math.round(mid-width*.5),Math.round(y-height-lift),
+        Math.ceil(width),Math.ceil(height));
+      if(!still.matches){
+        // Faville a goccia con velocità di risalita indipendente.
+        for(let j=0;j<3;j++){
+          const life=(local*1.64+j*.384)%1;
+          const dx=Math.cos(i+j*3+.4)*span*.37+life*span*.155*Math.sin(local*5);
+          const cy=y-lift-h*(.42+.67*life);
+          const r=Math.min(4,span*.133)*Math.sin(life*Math.PI);
+          c.fillStyle=life>.72?'#f54217':j===1?'#ff8b0d':'#ffce26';
+          c.beginPath();c.ellipse(mid+dx,cy,r*.7,r*1.67,.31*Math.cos(local*8+j),0,tau);c.fill();
+        }
+      }
     }
     embers(c,x,y,w,h,now,Math.min(18,Math.max(3,Math.floor(w*.16))));
     c.restore();
@@ -162,8 +151,7 @@
         box(c,x+dx,y+4,5,2,on?'#ffce38':'#bf4027');
       }
       if(on){
-        flame(c,x,y+2,w,45,now);
-        box(c,x,y,w,2,'#fff395');
+        flame(c,x,y+1,w,45,now);
       }
       else{
         for(let j=2;j<w-3;j+=6){

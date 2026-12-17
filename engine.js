@@ -29,18 +29,53 @@
   const toward=(a,b,s)=>a+clamp(b-a,-s,s);
   const dec=(o,keys,dt)=>{for(const k of keys)o[k]=Math.max(0,(o[k]||0)-dt)};
   const sign=d=>d<0?-1:1;
+  const dashCost=10,glideRate=12,glideDelay=.18;
   const py=(p,t)=>p.kind==='moving'?p.y+p.amp*Math.sin(t*p.speed+p.phase):p.y;
+  const inventory=()=>({sword:[],bow:[],spear:[]});
   function fresh(seed) {
     return {seed:seed>>>0,level:1,score:0,coins:0,hp:100,max:100,ki:50,lives:2,scrolls:0,kills:0,bestCombo:0,relics:[],seconds:0,loot:0,training:0,
       master:false,parries:0,charged:0,elites:0,falls:0,hitsTaken:0,
-      equip:{family:'hand',tier:1,dogi:0,hair:0,mark:0}};
+      weapons:inventory(),equip:{family:'hand',tier:1,dogi:0,hair:0,mark:0}};
+  }
+  // Le armi appartengono alla scalata. Vestiti e acconciatura sono
+  // preferenze permanenti, gestite separatamente dal profilo.
+  function equip(g,kit) {
+    const {p,run}=g;
+    if(kit.family!=='hand'&&!run.weapons?.[kit.family]?.includes(kit.tier))return false;
+    if(kit.family!==run.equip?.family||kit.tier!==run.equip?.tier){
+      p.chain=p.chainTime=p.wantTime=0;p.chainText='';p.inputs=[];
+      if(p.attack?.key!=='wave')p.attack=null;
+    }
+    run.equip={...run.equip,...kit};
+    return true;
+  }
+  function restoreWeapons(g) {
+    const {run,w}=g;
+    run.weapons ||= inventory();
+    if(!w.weapons){
+      w.weapons=DojoWorld.weaponStands(w,run);
+      // Nel formato precedente la prima moneta occupava il posto del supporto.
+      for(const [i,x] of [226,274,322,370].entries()){
+        const coin=w.items[i];
+        if(coin?.kind==='coin'&&coin.x===x)coin.x=283+i*38;
+      }
+    }
+    if(!run.equip||!equip(g,run.equip))equip(g,{family:'hand',tier:1});
+  }
+  function weaponNear(g){
+    const {p,w}=g;
+    if(g.tutorial||p.on<0||p.hook||p.ladder||p.attack||p.stun||p.dash)return null;
+    const item=w.weapons?.find(o=>!o.taken&&Math.abs(o.x-p.x)<=78&&Math.abs(o.y-p.y)<=4);
+    // Anche su mappe precedenti E dà precedenza a una scala o un gancio.
+    return item&&!ladderNear(g)&&!hookNear(g)?item:null;
   }
   function stage(run) {
     const w=DojoWorld.generate(run.seed,run.level,run.master);
     const lv=run.level;
     const player={...w.spawn,vx:0,vy:0,dir:1,on:0,safeX:w.spawn.x,safeY:w.spawn.y,
       dodge:0,dash:0,inv:0,stun:0,air:0,guard:false,attack:null,magnet:0,shield:0,rage:0,combo:0,chain:0,comboTime:0,walk:0,buffer:0,step:0,
-      sprint:0,charge:0,lift:0,hook:null,ladder:null,flip:0,flipDir:1,launch:0,burn:0,chainText:'',inputs:[]};
+      sprint:0,charge:0,lift:0,hook:null,ladder:null,flip:0,flipDir:1,launch:0,burn:0,chainText:'',inputs:[],
+      jumpAt:0,glide:0,glideTime:0,crouch:false,aimUp:false};
     for (const [i,e] of w.enemies.entries()){
       const base=e.boss?162+lv*31:({kitsune:41,tengu:53,tora:59,maschera:45}[e.kind]+lv*4);
       const hp=Math.round(base*(e.elite?1.32:1)*(run.master?1.18:1));
@@ -151,14 +186,17 @@
     p.vy=-h.length*h.omega*sin-reel*cos;
     if(move||Math.abs(p.vx)>60)p.dir=move||sign(p.vx);
   }
-  // Conserva fino a due mosse successive anche durante la pausa d'impatto.
-  // L'onda sostituisce la coda, così si può interrompere una combo.
-  function remember(p,pressed){
+  // Conserva anche le sequenze rapide da sei tasti durante la pausa d'impatto.
+  // La guardia svuota la coda e l'onda la sostituisce.
+  function remember(p,pressed,held){
     const queue=p.inputs||=[];
+    if(pressed.guard||pressed.down)queue.length=0;
     for(const key of ['wave','kick','punch']){
       if(!pressed[key])continue;
       if(key==='wave')queue.length=0;
-      if(queue.length<2)queue.push(key);
+      if(queue.length<(p.attack?.family==='hand'?2:5)){
+        queue.push({key,up:!!(held.up||pressed.up)});
+      }
       p.wantTime=Math.max(.24,(p.attack?p.attack.duration-p.attack.t:0)+.16);
       break;
     }
@@ -174,7 +212,7 @@
       if(pressed.jump)g.p.buffer=.13;
       if(pressed.dash||pressed.dashDir){g.p.dashBuffer=.13;g.p.dashTarget=pressed.dashDir||0}
       for(const k of ['climb','up','down','guard'])if(pressed[k])(g.p.queued||={})[k]=true;
-      remember(g.p,pressed);
+      remember(g.p,pressed,held);
       return;
     }
     const {w,p,run:r}=g;
@@ -187,12 +225,23 @@
     const pop=(x,y,text,color='#ffdf62')=>emit('text',{x,y,text,color});
     const vfx=(x,y,kind,dir=1)=>emit('effect',{x,y,kind,dir});
     const toast=(text,icon='')=>emit('toast',{text,icon});
-    const ki=amount=>r.ki=clamp(r.ki+amount,0,100);
+    // La planata usa decimi di MP a 120 Hz. Non perdere uno scatto o
+    // un'onda alla soglia esatta per gli arrotondamenti in virgola mobile.
+    const ki=amount=>r.ki=Math.round(clamp(r.ki+amount,0,100)*1e6)/1e6;
+    const refund=()=>p.attack?.key==='wave'&&!p.attack.started?waveCost(g):0;
+    function lowMP(){
+      if(g.t<(p.mpWarningUntil||0))return;
+      p.mpWarningUntil=g.t+.8;
+      pop(p.x,p.y-103,'MP INSUFFICIENTI','#5aefff');
+    }
     const heal=amt=>r.hp=Math.min(r.max,r.hp+amt);
     const inside=(x,f,margin=0)=>x>=f.x-margin && x<=f.x+f.w+margin;
     const dist=(x,y)=>Math.hypot(p.x-x,p.y-48-y);
     function interrupt(){
-      if(p.attack?.key==='wave'&&!p.attack.started)ki(waveCost(g));
+      const reserved=refund();
+      if(reserved)ki(reserved);
+      p.crouch=p.aimUp=false;
+      p.jumpAt=p.glide=p.glideTime=0;
       p.charge=0;p.attack=null;p.chainTime=p.chain=0;p.chainText='';p.inputs=[];
     }
     function respawn(at) {
@@ -265,9 +314,13 @@
       vfx(e.x,e.y-(e.boss?75:59),heavy?'heavy':'hit',dir);
       pop(e.x,e.y-(e.boss?140:106),String(damage),heavy?'#ffcd55':'#fff6de');
       e.vx=dir*(e.boss?70:heavy?280:137);
-      if(technique&&(!technique.finisher||technique.pulse<technique.count-1))e.vx*=.57;
       const trait=technique?.trait;
-      if(trait==='blast')e.vx*=1.62;
+      const follow=technique&&(technique.link||technique.pulse<technique.count-1);
+      // I colpi di preparazione non devono spingere il bersaglio fuori
+      // portata prima dell'ultimo impatto.
+      if(trait==='blast'&&technique.pulse===technique.count-1&&(!technique.link||!p.inputs.length))e.vx*=1.62;
+      else if(follow&&technique.family!=='hand')e.vx=clamp(e.vx,-74,74);
+      else if(follow)e.vx*=.57;
       if(trait&&!technique.rewarded&&!technique.pulse){
         technique.rewarded=true;
         if(trait==='energy')ki(18);
@@ -350,6 +403,9 @@
     // Comandi. Un piccolo buffer conserva i salti premuti prima dell'atterraggio.
     const move=Number(!!held.right)-Number(!!held.left);
     const blocking=held.guard||held.down;
+    const crouching=()=>!!held.down&&w.platforms[p.on]?.kind==='ground'&&
+      !p.guard&&!p.attack&&!p.stun&&!p.dash;
+    p.glide=0;
     dec(p,['burn','inv','stun','dash','dodge','magnet','rage','shield','buffer','dashBuffer','coyote','comboTime','land','parry','drop','chainTime','wantTime','lift','launch','gripTime'],dt);
     if(p.flip>0 && (p.flip+=dt/.43)>=1)p.flip=0;
     if(!p.comboTime)p.combo=0;
@@ -358,7 +414,7 @@
     if(pressed.jump)p.buffer=.154;
     if(pressed.dash||pressed.dashDir){p.dashBuffer=.13;p.dashTarget=pressed.dashDir||0}
     if(!p.wantTime&&p.inputs?.length)p.inputs.length=0;
-    remember(p,pressed);
+    remember(p,pressed,held);
     for(const [index,f] of w.platforms.entries()){
       if(f.bounce>0)f.bounce=Math.max(0,f.bounce-dt);
       if(f.reset>0)f.reset=Math.max(0,f.reset-dt);
@@ -379,8 +435,14 @@
       else p.y=py(f,g.t);
     }
     if(!p.stun&&!p.dash){
+      // Prima di lasciare una scala o una fune verifica che lo scatto
+      // sia possibile. L'onda annullata rimborsa gli MP prenotati.
+      if(p.dashBuffer&&!p.dodge&&r.ki+refund()<dashCost){
+        p.dashBuffer=0;lowMP();
+      }
       const floor=w.platforms[p.on];
       const attached=p.hook||p.ladder;
+      const pickup=pressed.climb&&!p.buffer&&weaponNear(g);
       if(attached){
         const onRope=!!p.hook;
         const dismount=p.ladder&&move&&(!p.gripTime||pressed.left||pressed.right);
@@ -390,6 +452,7 @@
             // Una spinta verso l'alto si somma alla velocità tangenziale
             // già acquisita. Rimane disponibile il salto in aria.
             p.vy=onRope?clamp(p.vy-610,-790,-610):-650;
+            p.jumpAt=held.jump?g.t:0;
             p.lift=.16;p.air=0;p.buffer=0;sfx('jump');
           }
           if(onRope){
@@ -401,9 +464,16 @@
         }
       }else if(pressed.down&&floor&&floor.kind!=='ground'){
         p.drop=.12;p.on=-1;p.y+=5;p.vy=123;p.buffer=0;p.guard=false;p.lift=0;
-      }else if((pressed.up||pressed.climb)&&!p.buffer){
+      }else if(pickup){
+        const {family,tier}=pickup;
+        const found=r.weapons[family];
+        if(!found.includes(tier))found.push(tier);
+        pickup.taken=true;
+        equip(g,{family,tier});
+        sfx('power');vfx(pickup.x,pickup.y-36,'pickup');emit('weapon',pickup);
+      }else if((pressed.climb||(pressed.up&&!p.attack&&!p.inputs.length&&!held.punch&&!held.kick&&!held.wave))&&!p.buffer){
         const ladder=ladderNear(g);
-        const anchor=!ladder && (pressed.climb||floor?.kind!=='ground') && hookNear(g);
+        const anchor=!ladder&&hookNear(g);
         if(ladder||anchor){
           interrupt();p.on=-1;p.guard=false;
           p.air=p.flip=p.lift=p.launch=p.coyote=p.buffer=p.dashBuffer=p.sprint=p.drop=0;
@@ -414,20 +484,22 @@
           }else{
             attach(p,w,anchor,move);sfx('hook');vfx(anchor.x,anchor.y,'parry',p.dir);
           }
-        }else if(pressed.up)p.buffer=.154;
+        }
       }
     }
     if(!p.stun&&!p.dash&&!p.hook&&!p.ladder){
       if(move&&(!p.attack||(p.attack.key==='wave'&&!p.attack.started)))p.dir=move;
-      p.guard=!!(held.guard||(held.down&&p.on>=0))&&!p.attack;
-      if(p.guard&&(pressed.guard||pressed.down))p.parry=.19;
+      p.guard=!!held.guard&&!p.attack;
+      if(!p.guard)p.parry=0;
+      else if(pressed.guard)p.parry=.19;
       if(p.buffer>0){
         const floor=w.platforms[p.on];
-        if(blocking&&floor&&floor.kind!=='ground'){
+        if(held.down&&floor&&floor.kind!=='ground'){
           p.drop=.145;p.on=-1;p.y+=5;p.buffer=0;p.guard=false;
         }else if(p.on>=0||p.coyote>0||p.air<1+Number(has(g,'wing'))){
           const first=p.on>=0||p.coyote>0;
           p.vy=first?-650:-565;p.lift=first?.2:.15;
+          p.jumpAt=held.jump?g.t:0;
           p.on=-1;p.guard=false;p.coyote=p.buffer=0;p.land=0;
           if(!first){p.air++;p.flip=dt/.43;p.flipDir=p.dir}
           sfx(first?'jump':'jump2');vfx(p.x,p.y,'dust');
@@ -435,11 +507,13 @@
       }
       if(p.dashBuffer>0 && !p.dodge){
         p.dashBuffer=0;p.dodge=has(g,'boots')?.58:.88;p.dash=.166;
-        p.guard=false;interrupt();p.lift=0;p.vy=0;p.dashHits=[];p.flip=p.launch=0;
+        p.guard=false;interrupt();ki(-dashCost);p.lift=0;p.vy=0;p.dashHits=[];p.flip=p.launch=0;
         p.dir=p.dashTarget||move||p.dir;sfx('dash');vfx(p.x,p.y-43,'dash',p.dir);
       }
       if(!p.guard&&!p.attack&&!p.dash){
-        let key=p.inputs.shift()||(held.wave&&!p.waveLock?'wave':held.kick?'kick':held.punch?'punch':'');
+        // I salvataggi precedenti conservavano il solo nome del tasto.
+        const queued=p.inputs.shift(),up=!!(held.up||queued?.up);
+        let key=queued?.key||queued||(held.wave&&!p.waveLock?'wave':held.kick?'kick':held.punch?'punch':'');
         if(key==='wave')p.waveLock=true;
         if(key==='wave' && r.ki<waveCost(g)){
           pop(p.x,p.y-100,'KI '+waveCost(g),'#5aefff');key='';p.wantTime=0;
@@ -451,13 +525,14 @@
           const wave=key==='wave';
           if(!wave&&window.Tecniche){
             const previous=p.chainTime&&p.chain>0?p.chainText:'';
-            const a=p.attack=Tecniche.attack(r.equip,previous,key,p.on<0);
-            p.chainText=a.code;p.chain=a.finisher?0:a.code.length;
+            const a=p.attack=Tecniche.attack(r.equip,previous,key,p.on<0,up);
+            p.chainText=a.code;p.chain=a.link?a.code.length:0;
             p.chainTime=a.duration+.39;
-            if(a.signature)sfx('combo');
+            if(a.signature||a.ultimate)sfx('combo');
           }else{
             const heavy=key==='kick'||p.chain===2||wave;
-            p.attack={key,t:0,hits:[],heavy,impact:wave?.75:heavy?.12:.061,duration:wave?1.05:heavy?.375:.243};
+            p.attack={key,t:0,hits:[],heavy,impact:wave?.75:heavy?.12:.061,duration:wave?1.05:heavy?.375:.243,
+              manualUp:up,aim:up?(window.Tecniche?.highAim??-.65):0};
             if(!wave){p.chain=heavy?0:p.chain+1;p.chainTime=.58}
             else{ki(-waveCost(g));p.chainTime=p.chain=0;p.chainText=''}
           }
@@ -490,7 +565,7 @@
       // terra e si può togliere lo slancio sul ghiaccio con la parata.
       const floor=w.platforms[p.on];
       const ice=floor?.surface==='ice'&&!p.guard;
-      const brace=p.guard&&p.on>=0;
+      const brace=p.guard&&p.on>=0||crouching();
       const running=move && p.vx*move>=260 && !brace && !p.attack;
       const full=p.sprint>=1;
       p.sprint=toward(p.sprint,running?1:0,dt*(running?1.36:4));
@@ -508,8 +583,25 @@
     if(!p.hook&&!p.ladder){
       p.x=clamp(p.x+p.vx*dt,27,w.width-25);
       p.walk+=Math.abs(p.vx)*dt*.025;
-      if(!(held.jump||held.up)||p.vy>=0)p.lift=0;
-      if(!p.dash)p.vy=Math.min(1050,p.vy+dt*(p.lift?1040:p.vy>0?1740:1580));
+      if(!held.jump||p.vy>=0)p.lift=0;
+      // Serve una pressione continua dal salto. Cadere da un bordo o
+      // tenere Su per salire una scala non basta. Un nuovo salto riabilita
+      // la planata anche se il primo volo si è interrotto per mancanza di MP.
+      if(!held.jump||blocking||p.stun||p.dash||p.attack||p.drop)p.jumpAt=0;
+      if(p.jumpAt&&g.t-p.jumpAt>=glideDelay&&p.on<0&&p.vy>0&&!p.flip){
+        if(r.ki<glideRate*dt){p.jumpAt=0;lowMP()}
+        else{
+          ki(-glideRate*dt);
+          p.glideTime=(p.glideTime||0)+dt;
+          p.glide=Math.min(1,p.glideTime*8);
+          p.vy=toward(p.vy,116,dt*(p.vy>116?2900:480));
+          if(move)p.vx=toward(p.vx,move*402,dt*480);
+        }
+      }
+      if(!p.glide){
+        p.glideTime=0;
+        if(!p.dash)p.vy=Math.min(1050,p.vy+dt*(p.lift?1040:p.vy>0?1740:1580));
+      }
       p.y+=p.vy*dt;
     }
     const prevOn=p.on;
@@ -522,7 +614,7 @@
       if(p.hook||p.ladder||!inside(p.x,f,11)||f.broken>0||(p.drop&&f.kind!=='ground'))continue;
       const y=py(f,g.t);
       if((prevOn===idx||oldY<=py(f,g.t-dt)+1.2) && p.y>=y && p.vy>=0){
-        p.on=idx;p.y=y;p.vy=0;p.air=0;p.coyote=0;p.flip=p.launch=0;
+        p.on=idx;p.y=y;p.vy=0;p.air=0;p.coyote=0;p.flip=p.launch=p.glide=p.glideTime=p.jumpAt=0;
         if(f.surface==='spring'&&prevOn<0&&!blocking&&!p.dash&&!f.reset){
           f.bounce=.26;f.reset=1.1;p.on=-1;p.vy=-790;p.lift=0;p.buffer=0;p.land=0;
           sfx('spring');vfx(p.x,p.y,'spring',p.dir);
@@ -536,17 +628,21 @@
       }
     }
     if(prevOn>=0 && p.on<0 && !p.drop)p.coyote=.103;
+    p.crouch=crouching();
+    p.aimUp=!!held.up&&!blocking&&!p.attack&&!p.stun&&!p.dash&&!p.hook&&!p.ladder&&!p.glide;
     if(p.y>580)hurt(16,0,null,true);
     for(const h of w.hazards)if((h.kind==='spikes'||fireOn(g,h))&&p.x>h.x-13&&p.x<h.x+h.w+13&&p.y>h.y-26&&p.y<h.y+25)hurt(14,-p.dir,null,false,h.kind==='fire');
     if(g.state!=='play')return;
     const a=p.attack;
     if(a){
       a.t+=dt;
+      if(a.shot&&a.pulse<a.count-1)a.aim=Tecniche.aim(g,a);
       if(a.key==='wave'&&!a.started){
+        if(held.up){a.manualUp=true;a.aim=window.Tecniche?.highAim??-.65}
         // Una pressione breve conserva l'attacco rapido. Tenendo il
         // pulsante l'onda si espande ed esce da sola a piena carica.
         if(!held.wave)a.impact=Math.min(a.impact,Math.max(.115,a.t));
-        if(a.t>=.15&&!a.charging){a.charging=true;sfx('charge');vfx(p.x+p.dir*39,p.y-57,'power',p.dir)}
+        if(a.t>=.15&&!a.charging){a.charging=true;sfx('charge');vfx(p.x+p.dir*(a.aim?43:32),p.y-(a.aim?100:75),'power',p.dir)}
         p.charge=clamp((a.t-.15)/.60,0,1);
       }
       if(a.t>=a.impact&&!a.started){
@@ -554,8 +650,10 @@
         if(a.key==='wave'){
           const power=p.charge,charged=power>=.999;
           a.duration=a.t+.28;
-          if(charged){r.charged++;vfx(p.x+p.dir*50,p.y-58,'burst',p.dir)}
-          g.projectiles.push({x:p.x+p.dir*21,y:p.y-58,vx:p.dir*(718+power*228),good:true,ttl:1.08,hits:[],power,charged});
+          if(charged){r.charged++;vfx(p.x+p.dir*(a.aim?43:47),p.y-(a.aim?100:73),'burst',p.dir)}
+          const angle=a.aim||0,speed=718+power*228;
+          g.projectiles.push({x:p.x+p.dir*43,y:p.y-(angle?100:73),vx:p.dir*speed*Math.cos(angle),
+            vy:speed*Math.sin(angle),good:true,ttl:1.08,hits:[],power,charged});
           sfx(charged?'burst':'wave');p.charge=0;
         }else if(!a.family)sfx(p.on<0?(a.heavy?'airKick':'airPunch'):a.heavy?'kick':'punch');
       }
@@ -563,7 +661,12 @@
         const pulse=Math.min(a.count-1,Math.floor((a.t-a.impact)/a.spacing));
         if(a.pulse!==pulse){
           a.pulse=pulse;a.hits=[];
-          if(a.shot){g.projectiles.push(Tecniche.arrow(g,a));sfx('bow')}
+          if(a.ultimate&&!pulse)pop(p.x,p.y-132,a.name.toUpperCase(),window.Armeria?.colors?.[a.tier-1]);
+          if(a.shot){
+            const angles=a.trait==='fan'?[0,-.116,.116,-.232,.232]:[0];
+            for(const spread of angles)g.projectiles.push(Tecniche.arrow(g,a,spread));
+            sfx('bow');
+          }
           else if(a.family==='sword'||a.family==='spear')sfx(a.family);
           else sfx(p.on<0?(a.heavy?'airKick':'airPunch'):a.heavy?'kick':'punch');
           if(a.signature)vfx(p.x+p.dir*39,p.y-55,'power',p.dir);
@@ -572,13 +675,22 @@
       const impact=a.impact+(a.pulse>0?a.pulse*a.spacing:0);
       if(a.started&&a.key!=='wave'&&!a.shot&&a.t<=impact+.108){
         const reach=a.reach||(a.heavy?107:82);
+        if(a.trait==='cut')for(const q of g.projectiles){
+          if(!q.good&&q.ttl>0&&Math.abs(q.x-p.x)<reach&&Math.abs(q.y-p.y+56)<60){
+            q.ttl=0;vfx(q.x,q.y,'parry',p.dir);sfx('parry');
+          }
+        }
         for(const e of w.enemies){
           const dx=(e.x-p.x)*p.dir,dy=e.y-p.y;
           if(e.hp&&dx>=-(a.back||23)&&dx<reach&&dy>-(a.above||41)&&dy<(a.below||58)+(e.boss?34:0)&&!a.hits.includes(e.id)){
             a.hits.push(e.id);hit(e,a.damage||(a.heavy?(p.on<0?37:30):18),dx< -23?-p.dir:p.dir,a.heavy,a);
           }
         }
-        for(const o of w.items)if(!o.used&&['chest','crate'].includes(o.kind)&&Math.abs(o.x-p.x)<reach&&Math.abs(o.y-p.y)<55)open(o);
+        for(const o of w.items){
+          if(o.used||!['chest','crate'].includes(o.kind))continue;
+          const dx=(o.x-p.x)*p.dir;
+          if(dx>=-(a.back||23)&&dx<reach&&Math.abs(o.y-p.y)<55)open(o);
+        }
       }
       if(a.t>=a.duration)p.attack=null;
     }
@@ -729,11 +841,16 @@
           if(Math.abs(o.x-q.x)<28&&Math.abs(q.y-o.y+25)<31)open(o);
         }
         for(const e of w.enemies){
-          if(!e.hp||q.hits.includes(e.id)||Math.abs(q.x-e.x)>(e.boss?45:33))continue;
+          if(!e.hp||q.hits.includes(e.id))continue;
+          // Anche un nemico tra il corpo e la punta della freccia viene
+          // raggiunto nel fotogramma del rilascio, mai alle spalle.
+          const close=q.launch!=null&&(e.x-q.launch)*(e.x-q.x)<=0;
+          if(!close&&Math.abs(q.x-e.x)>(e.boss?45:33))continue;
           if(q.y<e.y-(e.boss?137:100)||q.y>e.y+4)continue;
           q.hits.push(e.id);hit(e,q.damage,sign(q.vx),q.heavy,q);
           if(!q.pierce){q.ttl=0;break}
         }
+        q.launch=null;
       }else if(q.good){
         const power=q.power||0;
         if(q.charged)for(const other of g.projectiles){
@@ -745,7 +862,7 @@
           hit(e,48+power*41+(q.charged?12:0),sign(q.vx),true);q.hits.push(e.id);
         }
         for(const o of w.items)if(!o.used && (o.kind==='crate'||o.kind==='chest')&&Math.abs(o.x-q.x)<40&&Math.abs(o.y-25-q.y)<52)open(o);
-      }else if(Math.abs(q.x-p.x)<31&&q.y>p.y-95&&q.y<p.y+6){
+      }else if(Math.abs(q.x-p.x)<31&&q.y>p.y-(p.crouch?44:95)&&q.y<p.y+6){
         const source=w.enemies[q.owner];
         if(!source.boss&&p.y<source.y-220)continue;
         if(q.vx && p.guard&&p.parry>0&&p.dir===-sign(q.vx)){
@@ -765,5 +882,5 @@
     }
   }
   function fireOn(g,h){return (g.t+h.x*.1)%2.55<1.38}
-  window.Kumite={levels,names,relics,labels,guardians,fresh,stage,shop,price,next,tick,nearest,py,fireOn,waveCost,hookNear,ladderNear,hookReach};
+  window.Kumite={levels,names,relics,labels,guardians,fresh,stage,shop,price,next,tick,nearest,py,fireOn,waveCost,dashCost,glideRate,hookNear,ladderNear,hookReach,weaponNear,equip,restoreWeapons};
 })();

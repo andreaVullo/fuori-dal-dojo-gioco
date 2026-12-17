@@ -46,8 +46,8 @@ body:not([data-screen=menu]):not([data-screen=game]) #rotate{display:none}
     --top:max(calc(2.8 * var(--vh)),var(--st));--button:min(61vw,calc(30 * var(--vh)));
   }
   #view.world{height:calc(100% - min(42vw,24 * var(--vh)))}
-  #touch{--pad:min(15.7vw,calc(9.3 * var(--vh)))}
-  #touch .move,#touch .combat{gap:min(.6em,2vw)}
+  #touch{--pad:min(13.45vw,calc(8.9 * var(--vh)))}
+  #touch .move,#touch .combat{gap:min(.5em,1.7vw)}
   #dojonav{bottom:max(calc(5.5 * var(--vh)),var(--safe))}
 }
 @media (orientation:landscape) and (max-height:590px){
@@ -97,7 +97,7 @@ body:not([data-screen=menu]):not([data-screen=game]) #rotate{display:none}
 .turned #bossBar>div:first-child{font-size:.7em}
 .turned #hud:has(#bossBar:not([hidden])) #tip{top:28%;font-size:min(3.6vw,22px)}
 .turned #touch{--pad:clamp(40px,min(calc(7.5 * var(--vw)),14vw),84px)}
-.turned #touch :is([data-key=dash],[data-key=wave],[data-key=down]){background:#14092b99}
+.turned #touch :is([data-key=dash],[data-key=wave],[data-key=guard],[data-key=up]){background:#14092b99}
 .turned #keybar{font-size:min(calc(1.33 * var(--vw)),2.4vw)}
 .turned #story{--head:12%;--bottom:27%}
 .turned #chapter,.turned #skip{font-size:clamp(9px,2.85vw,18px)}
@@ -144,7 +144,7 @@ body:not([data-screen=menu]):not([data-screen=game]) #rotate{display:none}
   @media (orientation:portrait){
     h1{--banner:min(96vw,62vh)}
     #hud{font-size:2.3vw}
-    #touch{--pad:min(15.7vw,9.3vh)}
+    #touch{--pad:min(13.45vw,8.9vh)}
     #dojonav{width:95vw}
     #dojonav .button{height:min(11.9vw,6.2vh);font-size:2.1vw}
   }
@@ -189,16 +189,42 @@ body:not([data-screen=menu]) .compact .tools{flex-direction:column}
   width:100%;height:clamp(32px,calc(11 * var(--vh)),48px);
   font-size:clamp(10px,calc(1.59 * var(--vw)),14px)
 }
-.compact #locker{width:min(var(--panel-w),750px);font-size:var(--row-text);padding:7px 2.5%;gap:5px}
-.compact #locker h2{font-size:clamp(13px,calc(4.14 * var(--vh)),20px)}
-.compact #families button{height:clamp(27px,calc(8.35 * var(--vh)),41px);font-size:clamp(10px,calc(2.75 * var(--vh)),14px)}
-.compact #kitGrid{grid-template-columns:43% 1fr;gap:2%}
+/* Nel canvas del guardaroba la pianta dei piedi è a 365/432.
+   object-position mantiene la stessa quota anche se la colonna è stretta. */
+#kitView{position:absolute;height:100%;inset:0;object-position:50% 84.5%}
+#kitFigure:after{top:84.5%;bottom:auto}
+.compact #locker{
+  --kit-columns:40% minmax(0,1fr);
+  display:grid;grid-template-columns:var(--kit-columns);
+  width:min(var(--panel-w),750px);font-size:var(--row-text);
+  padding:8px 2%;gap:5px 2%;
+}
+.compact #locker h2{font-size:clamp(9px,min(calc(2.2 * var(--vw)),calc(4.1 * var(--vh))),20px)}
+.compact #families{gap:4px;grid-template-columns:repeat(4,minmax(0,1fr))}
+.compact #families button{
+  height:clamp(28px,calc(8.35 * var(--vh)),41px);
+  font-size:clamp(7px,min(calc(1.59 * var(--vw)),calc(2.75 * var(--vh))),14px)
+}
+.compact #kitGrid{grid-column:1/-1;grid-template-columns:var(--kit-columns);gap:2%}
 .compact #kitFigure{height:auto;max-height:none}
-.compact #kitView{position:absolute;height:100%;inset:0}
-.compact #kitOptions{gap:4px}
-.compact .kitRow>div{min-height:2.1em;padding:1px}
-.compact #properties{gap:.15em}
-.compact #locker .button{height:clamp(30px,calc(9.2 * var(--vh)),45px);font-size:clamp(10px,calc(2.8 * var(--vh)),15px)}
+.compact #kitOptions{gap:3px}
+.compact .kitRow>div{min-height:2.1em;padding:1px;gap:1px}
+.compact #properties{gap:.15em;line-height:1.16}
+.compact #locker .actions{gap:5px}
+.compact #locker .button{
+  max-width:none;height:clamp(32px,calc(9.2 * var(--vh)),45px);
+  font-size:clamp(7px,min(calc(1.63 * var(--vw)),calc(2.8 * var(--vh))),15px)
+}
+@media (orientation:portrait){
+  [data-screen=locker]:not(.turned) .tools{visibility:hidden}
+}
+@media (orientation:portrait) and (max-height:740px){
+  body:not(.turned) #locker{gap:6px;padding:12px 3.5%;font-size:clamp(13px,calc(2.4 * var(--vh)),16px)}
+  body:not(.turned) #kitFigure{height:clamp(96px,calc(21.3 * var(--vh)),155px)}
+  body:not(.turned) #kitOptions{gap:4px}
+  body:not(.turned) .kitRow>div{min-height:2.2em;gap:1px;padding:2px}
+  body:not(.turned) #locker .button{font-size:clamp(9px,2.9vw,13px)}
+}
 
 /* Titolo. Il disegno verticale e quello panoramico hanno due aree di lettura. */
 #stage #menu{--center:26.3%;--span:min(calc(44 * var(--vw)),calc(76 * var(--vh)));background:none;--goldInk:#fce5b5}

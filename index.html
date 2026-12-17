@@ -27,6 +27,7 @@
   <script defer src="arsenale.js"></script>
   <script defer src="pericoli.js"></script>
   <script defer src="vesti.js"></script>
+  <script defer src="kata.js"></script>
   <script defer src="armeria.js"></script>
   <script defer src="tutorial.js"></script>
   <script defer src="render.js"></script>
@@ -93,6 +94,7 @@
           <span><canvas data-icon="heart"></canvas><b id="lives"></b></span>
           <span><canvas data-icon="coin"></canvas><b id="coins"></b></span>
           <span><canvas data-icon="scroll"></canvas><b id="scrolls"></b></span>
+          <span id="heldWeapon" hidden></span>
         </div>
         <div id="buffs"></div>
       </div>
@@ -111,17 +113,19 @@
     <div id="promoted" hidden><canvas id="newBelt"></canvas><span id="promotion"></span></div>
     <div id="bossBar" hidden><div><span id="bossName"></span><span id="phase"></span></div><div class="meter"><div id="bossHp"></div></div></div>
     <div id="keybar">
-      <span><kbd>A</kbd><kbd>D</kbd> Corri</span><span><kbd>SPAZIO</kbd> Salta ×2</span><span><kbd>E</kbd> Scala / gancio</span><span><kbd>J</kbd> Pugno</span>
-      <span><kbd>K</kbd> Calcio</span><span id="waveLabel"><kbd>L</kbd> Onda Ki</span>
-      <span><kbd>↓</kbd> Para / scendi</span><span id="dashLabel"><kbd>AA</kbd><kbd>DD</kbd> Scatto</span>
+      <span><kbd>A</kbd><kbd>D</kbd> Corri</span><span><kbd>SPAZIO</kbd> Salta / plana</span><span><kbd>E</kbd> Raccogli / sali</span><span><kbd>J</kbd> Rapido</span>
+      <span><kbd>K</kbd> Forte</span><span id="waveLabel"><kbd>L</kbd> Onda Ki</span>
+      <span><kbd>S</kbd> Giù</span><span><kbd>F</kbd> Para</span><span><kbd>W</kbd> Mira</span><span id="dashLabel"><kbd>AA</kbd><kbd>DD</kbd> Scatto</span>
     </div>
   </section>
   <section id="touch" aria-label="Controlli touch" hidden>
     <div class="move">
       <button data-key="left" aria-label="Sinistra"><svg><use href="#i-play"/></svg></button>
       <button data-key="right" aria-label="Destra"><svg><use href="#i-play"/></svg></button>
-      <button data-key="down" aria-label="Para o scendi"><svg><use href="#i-block"/></svg></button>
+      <button data-key="guard" aria-label="Parata"><svg><use href="#i-block"/></svg></button>
       <button data-key="climb" aria-label="Scala o gancio"><svg viewBox="0 0 24 24"><path fill-rule="evenodd" d="M10 1h6v2h2v6h-2v2h-1v6h-2v3h-2v2H5v-2H3v-2H1v-8l7 6H5v2h5v-2h1v-5h-1V9H8V3h2zM11 4v4h4V4z"/></svg></button>
+      <button data-key="down" aria-label="Abbassati o scendi"><svg viewBox="0 0 24 24"><path d="M9 2h6v11l5-5 3 4-11 11L1 12l3-4 5 5z"/></svg></button>
+      <button data-key="up" aria-label="Mira in alto o sali"><svg viewBox="0 0 24 24"><path d="M9 22h6V11l5 5 3-4L12 1 1 12l3 4 5-5z"/></svg></button>
     </div>
     <div class="combat">
       <button data-key="dash" aria-label="Scatto"><svg><use href="#i-play"/></svg><svg><use href="#i-play"/></svg></button>
@@ -139,11 +143,12 @@
       <span><kbd>A D</kbd> o ← → Corri</span><span><kbd>SPAZIO</kbd> Salta ×2</span>
       <span><kbd>J</kbd> Attacco rapido</span><span><kbd>K</kbd> Colpo forte</span>
       <span><kbd>L</kbd> Onda Ki</span><span><kbd>AA / DD</kbd> Scatto</span>
-      <span><kbd>↓</kbd> Para o scendi</span><span><kbd>E</kbd> Scala o gancio</span>
+      <span><kbd>S</kbd> Abbassati / scendi</span><span><kbd>E</kbd> Raccogli / sali</span>
+      <span><kbd>W</kbd> Mira in alto</span><span><kbd>F</kbd> Parata</span>
     </div>
-    <p>Prova <b>J J K</b> a mani nude. Tieni premuto <b>L</b> per caricare l’onda Ki con gli MP. Giù para a terra e ti fa scendere dai ripiani. Con <b>S</b> puoi parare anche in alto.</p>
-    <p>Tieni <b>E</b> per salire. Su un gancio, oscilla con le direzioni e salta per lanciarti. Segui le monete sopra le nuvole.</p>
-    <p id="padGuide"><span id="padStatus" role="status"></span> · A salta, X attacca, B colpisce forte, Y onda. LB para, RB scatta, RT usa gli appigli.</p>
+    <p>Tieni premuto <b>Salto</b> per planare in discesa (12 MP/s). Lo scatto costa 10 MP. Tieni <b>L</b> per caricare l’onda Ki.</p>
+    <p>Premi <b>E</b> sul piedistallo per raccogliere un’arma. Sul touch usa il gancio. In pausa, <b>Personalizza</b> mostra inventario e combo. Sui ganci oscilla e salta per lanciarti.</p>
+    <p id="padGuide"><span id="padStatus" role="status"></span> · A salta, X attacca, B colpisce forte, Y onda. LB o LT para, RB scatta, RT raccoglie e usa gli appigli.</p>
     <label class="check"><input type="checkbox" id="cinema"> Mostra le scene e i dialoghi</label>
     <button class="button secondary" id="tutorial">TUTORIAL</button>
     <button class="button primary" id="back">INDIETRO</button>
@@ -169,7 +174,7 @@
           <div><small id="kitTier"></small><b id="kitName"></b></div>
           <button data-field="tier" id="kitNext" data-delta="1" aria-label="Arma successiva">▶</button>
         </div>
-        <div id="properties"><span id="kitStats"></span><div><b id="kitCombo"></b> <span id="kitEffect"></span></div></div>
+        <div id="properties"><span id="kitStats"></span><div><b id="kitCombo"></b> <span id="kitEffect"></span></div><div id="kitPaths"></div></div>
         <div class="kitRow"><button aria-label="Dogi precedente" data-field="dogi" data-delta="-1">◀</button><div><small>Dogi</small><span id="dogiText"></span></div><button aria-label="Dogi successivo" data-field="dogi" data-delta="1">▶</button></div>
         <div class="kitRow"><button aria-label="Capelli precedente" data-field="hair" data-delta="-1">◀</button><div><small>Capelli</small><span id="hairText"></span></div><button aria-label="Capelli successivo" data-field="hair" data-delta="1">▶</button></div>
         <div class="kitRow"><button aria-label="Ricamo precedente" data-field="mark" data-delta="-1">◀</button><div><small>Ricamo</small><span id="markText"></span></div><button aria-label="Ricamo successivo" data-field="mark" data-delta="1">▶</button></div>

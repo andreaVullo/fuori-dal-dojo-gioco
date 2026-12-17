@@ -31,34 +31,34 @@ Seleziona un nome per riproporre la stessa prova. Durante uno Sprint il rombo az
 | Tastiera | Azione |
 |---|---|
 | ← e → oppure A e D | Tieni la direzione per accelerare |
-| Spazio | Salta. Tieni premuto per salire di più. Premi di nuovo in aria per il doppio salto con capriola |
-| E | Tieni premuto su una scala per salire. Premi una volta presso un anello per agganciarti |
-| ↑ oppure W | Sali sulla scala vicina o salta. Su una pedana sospesa e in aria puoi anche afferrare l’anello più vicino |
-| ↓ | Para a terra. Sui ripiani sospesi basta una pressione per scendere. Su una scala tieni premuto per scendere |
-| S | Para anche su una pedana o in aria. Sul ghiaccio aiuta a frenare |
+| Spazio | Salta. Premi di nuovo in aria per la capriola. Mantieni premuto dal salto per planare in discesa, a 12 MP al secondo. Rilascia per scendere rapidamente |
+| E | Raccogli l’arma sul piedistallo, sali su una scala o agganciati a un anello |
+| ↑ oppure W | Mira verso l’alto. Usa J o K per un colpo alto, J con l’arco per tirare e L per l’onda. Presso una scala o un gancio, Su da solo usa l’appiglio |
+| ↓ oppure S | Abbassati a terra per schivare i tiri alti. Premi su un ripiano attraversabile per scendere o tieni premuto sulla scala |
+| F | Para a terra o in aria. Sul ghiaccio aiuta a frenare |
 | J | Attacco rapido. Con l’arco scocchi una freccia |
 | K | Attacco pesante. Spezza la guardia del Tengu e infligge più danni in aria |
 | L | Premi per l’onda rapida, tieni premuto per 0,75 secondi per la carica completa |
-| A due volte, D due volte oppure Maiusc | Scatto evasivo, anche in aria |
+| A due volte, D due volte oppure Maiusc | Scatto evasivo, anche in aria, per 10 MP |
 | Esc oppure P | Pausa e inventario |
 | M | Attiva o disattiva l’audio |
 
 ### Touch, joystick e gamepad
 
-Su schermo tattile puoi correre con un dito e attaccare con l’altro. I pulsanti con pugno e calcio corrispondono a J e K anche quando impugni un’arma. Lo scudo corrisponde a ↓, il gancio a E, la doppia freccia allo scatto e la freccia verso l’alto al salto. Puoi anche toccare due volte la stessa direzione per scattare. In verticale, il pulsante di rotazione permette di disporre il gioco in orizzontale.
+Su schermo tattile puoi correre con un dito e attaccare con l’altro. I pulsanti con pugno e calcio corrispondono a J e K anche quando impugni un’arma. Lo scudo corrisponde a F, le frecce verticali alla mira e all’accovacciata, il gancio a E, la doppia freccia allo scatto e la freccia verso l’alto al salto. Puoi anche toccare due volte la stessa direzione per scattare. In verticale, il pulsante di rotazione permette di disporre il gioco in orizzontale.
 
 Per usare un controller, seleziona la finestra del gioco, premi e rilascia un tasto sul gamepad, poi muovi la levetta sinistra. La tabella usa la disposizione standard Xbox e PlayStation.
 
 | Azione | Xbox | PlayStation |
 |---|---|---|
 | Muoviti, sali o scendi | Levetta sinistra o croce direzionale | Levetta sinistra o croce direzionale |
-| Salta, conferma nei menu | A | Croce |
+| Salta, plana tenendo premuto, conferma nei menu | A | Croce |
 | Attacco rapido (J) | X | Quadrato |
 | Attacco pesante (K), indietro nei menu | B | Cerchio |
 | Onda Ki (L) | Y | Triangolo |
-| Parata (S) | LB o LT | L1 o L2 |
+| Parata (F) | LB o LT | L1 o L2 |
 | Scatto | RB | R1 |
-| Scala o gancio (E) | RT | R2 |
+| Raccogli, scala o gancio (E) | RT | R2 |
 | Pausa, salta il tutorial | Start / Menu | Options |
 
 Nei menu scorri con la levetta destra. Per inserire un nome in classifica, conferma il campo, scegli il carattere con ↑ e ↓, spostati con ← e → e cancella con X su Xbox o Quadrato su PlayStation. Conferma di nuovo per finire.
@@ -67,26 +67,37 @@ Il supporto per gamepad, rotazione e schermo intero dipende dal dispositivo e da
 
 ## Personalizza e prova le combo
 
-Apri **PERSONALIZZA** dal menu principale o in pausa. Scegli **MANI** per il karate a mani nude, oppure **SPADE**, **ARCHI** o **LANCE** per scegliere fra **30 armi**, dieci per famiglia. Dalla cintura bianca puoi già provare la prima arma di ogni famiglia. Le altre si sbloccano con il grado migliore raggiunto e restano disponibili nelle nuove campagne sullo stesso browser.
+Ogni partita inizia a mani nude. Cerca i tre piedistalli di ogni livello. Avvicinati e premi **E** (gancio su touch, RT sul controller Xbox) per raccogliere ed equipaggiare l’arma. La prima spada è accanto al punto di partenza. Ogni livello offre una spada, una lancia e un arco del suo grado. Le tre famiglie cambiano posizione dal secondo livello.
 
-Premi J e K in sequenza per concatenare due o tre mosse. Puoi inserire il colpo successivo mentre il precedente è ancora in corso. Tieni premuto J o K per ripetere l’attacco. A mani nude prova **J → J → K** per chiudere con un calcio rotante potenziato. Sul gamepad Xbox la stessa sequenza è **X → X → B**.
+In **Pausa → Personalizza** puoi scegliere fra le armi trovate nella partita o tornare a mani nude. Puoi visualizzare in anteprima anche le altre armi. L’inventario è legato alla partita salvata. Se riprendi un vecchio salvataggio, conservi livello, cintura e aspetto e puoi raccogliere le armi del livello in corso.
+
+Premi J e K in sequenza. Puoi inserire i colpi successivi durante il movimento. Tieni premuto J o K per ripetere l’attacco. A mani nude prova **J → J → K** per il calcio rotante. Sul gamepad Xbox usa **X → X → B**.
+
+| Arma | Sequenza | Tecnica | Effetto |
+|---|---|---|---|
+| Spada | J J K J K | Doppia luna | Due rotazioni che tagliano anche i proiettili |
+| Spada | K J J K K J | Sigillo del tuono | Tre fendenti stordenti |
+| Arco | J J K J J | Volo di gru | Cinque frecce a ventaglio |
+| Arco | K J K K J J | Pioggia di stelle | Tre frecce perforanti in sequenza |
+| Lancia | J J J K K | Ruota del drago | Due spazzate respingenti |
+| Lancia | K J K J J J | Mille punte | Quattro affondi |
 
 La spada permette di alternare fendenti e affondi. La lancia colpisce più lontano. Con l’arco, voltati verso il bersaglio prima di tirare. Le frecce seguono una parabola e possono fermarsi sulle piattaforme. Usa K da vicino per tenere a distanza un rivale.
 
 Ogni nuova arma della stessa famiglia aumenta il danno di base. Cambiano anche velocità, portata e tecnica speciale. Cerca la tua arma nella colonna della famiglia e completa la sequenza indicata per attivare l’effetto dell’ultimo colpo.
 
-| Arma | Grado richiesto | Spada | Arco | Lancia | Effetto |
-|---|---|---|---|---|---|
-| 1 | Bianca | JKJ | JJJ | KJK | Danno finale +40% |
-| 2 | 10° kyu | KJJ | KKJ | KKK | Doppio colpo |
-| 3 | 9° kyu | JJJ | JKK | JK | Recuperi 18 MP |
-| 4 | 8° kyu | KKJ | KJK | KJ | Triplo colpo |
-| 5 | 7° kyu | JKK | KKK | JJK | Colpo a 360° o freccia perforante |
-| 6 | 6° kyu | KJK | JK | JKJ | Doppio colpo e 6 punti vita |
-| 7 | 5° kyu | KKK | KJ | KJJ | Stordimento prolungato |
-| 8 | 4° kyu | JK | JJK | JJJ | Doppio colpo che respinge |
-| 9 | 2° kyu | KJ | JKJ | KKJ | Doppio colpo e scudo per un secondo |
-| 10 | 1° dan | JJK | KJJ | JKK | Tre colpi a 360° o tre frecce perforanti |
+| Livello | Spada | Arco | Lancia | Effetto |
+|---|---|---|---|---|
+| 1 | JKJ | JJJ | KJK | Danno finale +40% |
+| 2 | KJJ | KKJ | KKK | Doppio colpo |
+| 3 | JJJ | JKK | JK | Recuperi 18 MP |
+| 4 | KKJ | KJK | KJ | Triplo colpo |
+| 5 | JKK | KKK | JJK | Colpo a 360° o freccia perforante |
+| 6 | KJK | JK | JKJ | Doppio colpo e 6 punti vita |
+| 7 | KKK | KJ | KJJ | Stordimento prolungato |
+| 8 | JK | JJK | JJJ | Doppio colpo che respinge |
+| 9 | KJ | JKJ | KKJ | Doppio colpo e scudo per un secondo |
+| 10 | JJK | KJJ | JKK | Tre colpi a 360° o tre frecce perforanti |
 
 ## Sopra le nuvole
 
@@ -126,7 +137,7 @@ I colori delle cinture si ispirano alla progressione del [Global Kyokushin Budok
 
 Le due bandiere di ogni livello sono punti di rientro. Il gioco salva la campagna periodicamente, in pausa e durante gli acquisti. Scegli **Pausa → Salva ed esci** e riapri la stessa pagina nello stesso browser. Un altro percorso, un profilo diverso o la navigazione privata possono rendere il salvataggio inaccessibile. La demo conserva i suoi dati separatamente dalle edizioni precedenti.
 
-Per il sito trovi un esempio di integrazione in `incorpora.html`. Il [progetto su GitHub](https://github.com/andreaVullo/fuori-dal-dojo-gioco) raccoglie i sorgenti. Per modificare il gioco, parti da `world.js` per il generatore, `engine.js` per la simulazione, `tecniche.js` per armi e combo, `alture.js` per i tesori e `maschere.js` per gli avversari. I comandi del controller e la rotazione sono in `input.js`. L’interfaccia, le classifiche e i salvataggi sono in `index.html`, `style.css`, `mobile.css`, `app.js` e `dojo.js`.
+Per il sito trovi un esempio di integrazione in `incorpora.html`. Il [progetto su GitHub](https://github.com/andreaVullo/fuori-dal-dojo-gioco) raccoglie i sorgenti. Per modificare il gioco, parti da `world.js` per il generatore, `engine.js` per la simulazione, `tecniche.js` per armi e combo, `kata.js` per le pose e le prese, `alture.js` per i tesori e `maschere.js` per gli avversari. I comandi del controller e la rotazione sono in `input.js`. L’interfaccia, le classifiche e i salvataggi sono in `index.html`, `style.css`, `mobile.css`, `app.js` e `dojo.js`.
 
 ## Crediti
 
