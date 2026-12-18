@@ -271,10 +271,51 @@
     }
   }
 
+  // Su iPhone la Web Audio segue l'interruttore del silenzioso: con la sessione
+  // «playback» suona come un video. Dove manca (iOS prima della 17) un file
+  // muto in un <audio> porta la pagina nella stessa sessione.
+  const apple = /iP(hone|ad|od)/.test(navigator.userAgent)
+    || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
+  let keeper = null;
+  function session() {
+    const play = !muted && !document.hidden;
+    try {
+      if (navigator.audioSession) navigator.audioSession.type = play ? 'playback' : 'ambient';
+    } catch {}
+    if (!apple || navigator.audioSession) return;
+    if (!keeper) {
+      const rate = 8000, frames = 800, bytes = new Uint8Array(44 + frames);
+      const view = new DataView(bytes.buffer);
+      const text = (at, value) => [...value].forEach((c, i) => bytes[at + i] = c.charCodeAt(0));
+      text(0, 'RIFF'); view.setUint32(4, 36 + frames, true); text(8, 'WAVEfmt ');
+      view.setUint32(16, 16, true); view.setUint16(20, 1, true); view.setUint16(22, 1, true);
+      view.setUint32(24, rate, true); view.setUint32(28, rate, true);
+      view.setUint16(32, 1, true); view.setUint16(34, 8, true);
+      text(36, 'data'); view.setUint32(40, frames, true); bytes.fill(128, 44);
+      keeper = document.createElement('audio');
+      keeper.src = URL.createObjectURL(new Blob([bytes], { type: 'audio/wav' }));
+      keeper.loop = true;
+      keeper.setAttribute('playsinline', '');
+      keeper.setAttribute('x-webkit-airplay', 'deny');
+    }
+    if (play) keeper.play().catch(() => {});
+    else keeper.pause();
+  }
+
   function unlock() {
     unlocked = true;
+    session();
     refresh();
   }
+
+  // Su telefono il pointerdown dei controlli non vale come gesto per l'audio:
+  // il contesto si sblocca, o riparte dopo uno sfondo o una chiamata, solo con
+  // un tocco completo, un clic o un tasto.
+  for (const type of ['touchend', 'pointerup', 'click', 'keydown'])
+    addEventListener(type, () => {
+      if (!unlocked || muted) return;
+      if (!ctx || ctx.state !== 'running' || (keeper && keeper.paused)) unlock();
+    }, true);
 
   function sfx(name) {
     if (!effects || ctx.state === 'closed') return;
@@ -355,7 +396,7 @@
     }
   }
 
-  document.addEventListener('visibilitychange', refresh);
+  document.addEventListener('visibilitychange', () => { if (unlocked) session(); refresh(); });
   window.DojoAudio = {
     unlock, sfx,
     phase(n) { phase = Math.max(1, Math.min(3, Math.trunc(n)||1)); },
@@ -370,6 +411,7 @@
     },
     setMuted(value) {
       muted = !!value;
+      if (unlocked) session();
       refresh();
     },
     mode(value) {
