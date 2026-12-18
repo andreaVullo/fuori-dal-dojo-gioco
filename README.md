@@ -37,7 +37,7 @@ Seleziona un nome per riproporre la stessa prova. Durante uno Sprint il rombo az
 | Tastiera | Azione |
 |---|---|
 | ← e → oppure A e D | Tieni la direzione per accelerare |
-| W, ↑ oppure Spazio | Salta. Davanti a una scala W e ↑ salgono, Spazio salta sempre. Premi di nuovo in aria per la capriola. Mantieni premuto dal salto per planare in discesa, a 12 MP al secondo. Rilascia per scendere rapidamente |
+| W, ↑ oppure Spazio | Salta. Davanti a una scala W e ↑ salgono, Spazio salta sempre. Premi di nuovo in aria per la capriola oppure, se un anello è a portata, per agganciarti. Mantieni premuto dal salto per planare in discesa, a 12 MP al secondo. Rilascia per scendere rapidamente |
 | E | Raccogli l’arma sul piedistallo, sali su una scala o agganciati a un anello |
 | ↓ oppure S | Abbassati a terra per schivare i tiri alti. Premi su un ripiano attraversabile per attraversarlo. In aria accelera la discesa |
 | R | Riponi l’arma sulla schiena per usare il karate. Ripremi per estrarla. Puoi anche fare clic sul nome dell’arma sotto le barre HP e MP |
@@ -51,7 +51,7 @@ Seleziona un nome per riproporre la stessa prova. Durante uno Sprint il rombo az
 
 ### Touch, joystick e gamepad
 
-Su schermo tattile puoi correre con un dito e attaccare con l’altro. I pulsanti con pugno e calcio corrispondono a J e K anche quando impugni un’arma. Lo scudo corrisponde a F, le frecce verticali di sinistra agli appigli e all’accovacciata, il gancio a E, la doppia freccia allo scatto e il pulsante giallo al salto. Il pulsante sopra il pugno ripone l’arma sulla schiena e la estrae di nuovo. Puoi anche toccare due volte la stessa direzione per scattare. In verticale, il pulsante di rotazione permette di disporre il gioco in orizzontale.
+Su schermo tattile puoi correre con un dito e attaccare con l’altro. I pulsanti con pugno e calcio corrispondono a J e K anche quando impugni un’arma. Lo scudo corrisponde a F, le frecce verticali di sinistra agli appigli e all’accovacciata, il gancio a E, la doppia freccia allo scatto e il pulsante giallo al salto. In aria, quando un anello è a portata, il pulsante giallo si illumina e ti aggancia. Il pulsante sopra il pugno ripone l’arma sulla schiena e la estrae di nuovo. Puoi anche toccare due volte la stessa direzione per scattare. In verticale, il pulsante di rotazione permette di disporre il gioco in orizzontale.
 
 Per usare un controller, seleziona la finestra del gioco, premi e rilascia un tasto sul gamepad, poi muovi la levetta sinistra. La tabella usa la disposizione standard Xbox e PlayStation.
 
@@ -116,7 +116,7 @@ La tecnica usa 90 MP, oppure 75 con Cuore azzurro. Se rilasci prima che la barra
 
 Vicino alla partenza sali sul tetto e cerca la seconda scala. Tieni E o la freccia touch verso l’alto mentre ti avvicini. Puoi anche premere W o ↑ sulla scala. Rilascia per fermarti, tieni S o ↓ per scendere e spostati di lato per uscire. Segui le monete fino al percorso segreto del livello.
 
-Per superare il burrone, premi E una volta sotto l’anello. Oscilla con ← e →, poi premi Spazio quando ti muovi verso la destinazione. Mantieni la direzione per un lancio lungo oppure rilasciala per atterrare più vicino. Con E o ↓ lasci la fune senza saltare.
+Per superare il burrone, salta verso l’anello e ripremi il salto in aria per agganciarti, oppure premi E. La fune conserva la lunghezza che aveva quando l’hai afferrata e si accorcia solo quanto basta per tenerti sopra il suolo e le trappole. Oscilla con ← e →, poi premi Spazio quando ti muovi verso la destinazione. Mantieni la direzione per un lancio lungo oppure rilasciala per atterrare più vicino. Con E o ↓ lasci la fune senza saltare.
 
 Ogni livello nasconde un oggetto da collezione. Raggiungi il tesoro entro 45 secondi dall’ingresso nel percorso segreto per ottenere 4.000 punti. Se impieghi più tempo, ricevi comunque 2.000 punti. In entrambi i casi ottieni anche 40 monete e recuperi fino a 30 punti vita. Trovi la collezione in **Cinture**. Torna sul percorso a terra per concludere il livello.
 

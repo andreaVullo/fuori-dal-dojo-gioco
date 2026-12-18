@@ -914,7 +914,9 @@
       ring(x,y,14,14,'#0e1028',12);ring(x,y,14,14,'#a4562d',8);
       ring(x,y-1,14,14,tint,6);ring(x,y-1,14,14,'#fffec7',2,3.55,5.97);
       if(active&&!p.hook&&!p.ladder&&g.run.level===1){
-        text(document.body.classList.contains('playingPad')?'RT':mobile?'↑':'E',x,y+1,10,'#fff9ab');
+        // Su telefono l'anello si afferra ripremendo il salto: mostra il suo triangolo.
+        if(mobile&&!document.body.classList.contains('playingPad'))polygon('#fff9ab',x-5,y+4,x+5,y+4,x,y-5);
+        else text(document.body.classList.contains('playingPad')?'RT':'E',x,y+1,10,'#fff9ab');
         if(!reduced.matches)glint(x+13,y-8,5+Math.sin(t*7)*2,'#fff');
       }
     }

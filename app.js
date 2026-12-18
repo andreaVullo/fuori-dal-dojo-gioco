@@ -428,6 +428,7 @@
         const action=pickup?'Raccogli '+Armeria.names[pickup.family][pickup.tier-1]:'Scala o gancio';
         if(b.getAttribute('aria-label')!==action)b.setAttribute('aria-label',action);
       }
+      if(b.dataset.key==='jump')b.classList.toggle('reach',!p.hook&&!p.ladder&&p.on<0&&!!K.hookNear(g,p.unhook??-1));
       if(b.dataset.key==='dash')b.classList.toggle('cool',p.dodge>0||r.ki<K.dashCost);
     }
     const buffs=['counter','rage','shield','magnet','burn','stun'].filter(k=>p[k]>0&&!(k==='stun'&&p.burn));

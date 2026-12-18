@@ -437,7 +437,7 @@ h1{
 }
 
 #touch [data-key=climb]{right:0;--tone:#6ff4e3;background:#14092bcc}
-#touch [data-key=climb].reach{box-shadow:0 0 .45em #2df5ff,inset 0 0 15px #35caca99}
+#touch [data-key=climb].reach,#touch [data-key=jump].reach{box-shadow:0 0 .45em #2df5ff,inset 0 0 15px #35caca99}
 #keybar{font-size:min(1.33vw,2.4dvh);gap:min(1.22vw,2dvh)}
 #secret{display:flex;align-items:center;justify-content:center;gap:.45em;color:#9cfff2;font:700 min(1.7vw,3.3dvh)/1.25 Oswald,sans-serif;white-space:nowrap;text-shadow:0 2px 3px #140820;text-transform:uppercase}
 .path:has(#secret:not([hidden])) .area{display:none}

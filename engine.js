@@ -195,14 +195,22 @@
   }
   const handHeight=94;
   const hookReach=325;
-  function hookNear({p,w}){
+  function hookNear({p,w},skip=-1){
     let best=null,reach=hookReach;
-    for(const h of w.hooks||[]){
-      if(h.y>p.y-handHeight-10)continue;
+    for(const [i,h] of (w.hooks||[]).entries()){
+      if(i===skip||h.y>p.y-handHeight-10)continue;
       const d=Math.hypot(p.x-h.x,p.y-58-h.y);
       if(d<=reach){reach=d;best=h}
     }
     return best;
+  }
+  // Vero negli ultimi 50 ms prima di toccare una pedana.
+  function touchdown(p,w,t){
+    return p.on<0&&!p.drop&&p.vy>80&&w.platforms.some(f=>{
+      const dy=py(f,t)-p.y;
+      const x=p.x+p.vx*.05;
+      return !f.broken&&dy>=0&&dy<=Math.min(30,p.vy*.05+1)&&x>=f.x-7&&x<=f.x+f.w+7;
+    });
   }
   function ladderNear({p,w}){
     let best=null,reach=41;
@@ -213,18 +221,31 @@
     return best;
   }
   // L'angolo è misurato dalla verticale. L'aggancio conserva la componente
-  // tangenziale della velocità, poi il rocchetto accorcia la fune in tensione.
-  function attach(p,w,h,move){
+  // tangenziale della velocità e la lunghezza della fune: il giocatore oscilla
+  // da dove si è aggrappato. Il rocchetto interviene solo oltre ropeMax.
+  const ropeMax=235;
+  function attach(p,w,h,move,standing){
     const dx=p.x-h.x,dy=p.y-handHeight-h.y;
     const length=Math.hypot(dx,dy),angle=Math.atan2(dx,dy);
     let tangent=p.vx*Math.cos(angle)-p.vy*Math.sin(angle);
     if(Math.abs(angle)<.2&&Math.abs(tangent)<100)tangent=115*(move||p.dir);
+    // Da fermo la presa solleva appena i piedi dalla pedana.
     p.hook={x:h.x,y:h.y,length,angle,omega:tangent/length,index:w.hooks.indexOf(h),
-      rest:Math.min(length,175,Math.max(46,dy-22))};
+      rest:Math.min(length,ropeMax,standing?Math.max(46,length-18):length)};
+  }
+  // Distanza minima dei piedi da ciò che sta sotto l'arco: 18 px dal suolo,
+  // 42 px sopra le trappole, con un raccordo di 60 px ai lati.
+  function clearance(w,x,ground){
+    let lift=ground?18:0;
+    for(const z of w.hazards||[]){
+      const out=Math.max(z.x-25-x,x-(z.x+z.w+25),0);
+      if(out<60)lift=Math.max(lift,42-24*out/60);
+    }
+    return lift;
   }
   function swing(p,w,move,dt){
     const h=p.hook;
-    const reel=Math.min(325,(h.length-h.rest)/dt);
+    const reel=Math.min(190,(h.length-h.rest)/dt);
     const restoring=-1580*Math.sin(h.angle);
     const drive=move*970*Math.cos(h.angle);
     const acc=(restoring+drive+2*reel*h.omega)/h.length-.31*h.omega;
@@ -237,10 +258,17 @@
     }
     const sin=Math.sin(h.angle),cos=Math.cos(h.angle);
     const x=h.x+h.length*sin;
-    // Accorcia la corda quando l'arco attraversa il suolo solido.
+    // Accorcia la corda quando l'arco attraversa il suolo solido o una trappola.
     for(const f of w.platforms){
       if(f.kind!=='ground'||x<f.x||x>f.x+f.w)continue;
-      const above=f.y-handHeight-h.y;
+      const above=f.y-clearance(w,x,true)-handHeight-h.y;
+      if(above>0 && above<h.length*cos){
+        h.length=above/cos;h.rest=Math.min(h.rest,h.length);
+      }
+    }
+    for(const z of w.hazards||[]){
+      if(x<z.x-85||x>z.x+z.w+85)continue;
+      const above=z.y-clearance(w,x,false)-handHeight-h.y;
       if(above>0 && above<h.length*cos){
         h.length=above/cos;h.rest=Math.min(h.rest,h.length);
       }
@@ -556,6 +584,12 @@
       const pickup=pressed.climb&&!p.buffer&&weaponNear(g);
       const handsFree=!p.attack&&!p.inputs.length&&!held.punch&&!held.kick&&!held.wave;
       const grab=pressed.climb||pressed.up&&handsFree;
+      // In aria il salto afferra l'anello a portata: su telefono basta ripremere
+      // lo stesso tasto. L'anello appena lasciato torna afferrabile col salto
+      // solo dopo un appoggio, così il doppio salto dopo il lancio resta libero.
+      if(p.on>=0)p.unhook=-1;
+      const jumpGrab=pressed.jump&&!p.hook&&!p.ladder&&p.on<0&&!p.coyote&&!p.drop&&!p.dashBuffer&&
+        !touchdown(p,w,g.t)&&!ladderNear(g)&&!!hookNear(g,p.unhook??-1);
       // Si può tenere E o Su prima di raggiungere i pioli. I ganci
       // richiedono un nuovo impulso, anche all'uscita in cima alla scala.
       const autoClimb=climbing&&!p.climbLock&&handsFree&&!blocking&&!held.jump&&!p.drop&&!p.dashBuffer;
@@ -575,7 +609,7 @@
             p.lift=.16;p.air=0;p.buffer=0;sfx('jump');
           }
           if(onRope){
-            p.launch=.34;p.vx=clamp(p.vx,-680,680);
+            p.launch=.34;p.vx=clamp(p.vx,-680,680);p.unhook=p.hook.index;
           }else if(move){
             p.vx=move*277;p.dir=move;
           }
@@ -585,10 +619,11 @@
         p.drop=.12;p.on=-1;p.y+=5;p.vy=123;p.buffer=0;p.guard=false;p.lift=0;
       }else if(pickup){
         takeWeapon(pickup);
-      }else if((grab||autoClimb)&&!p.buffer){
+      }else if((grab||autoClimb)&&!p.buffer||jumpGrab){
         const ladder=ladderNear(g);
-        const anchor=grab&&!ladder&&hookNear(g);
+        const anchor=(grab||jumpGrab)&&!ladder&&hookNear(g,grab?-1:p.unhook??-1);
         if(ladder||anchor){
+          const standing=p.on>=0;
           interrupt();p.on=-1;p.guard=false;
           p.air=p.flip=p.lift=p.launch=p.coyote=p.buffer=p.dashBuffer=p.sprint=p.drop=0;
           if(ladder){
@@ -596,7 +631,7 @@
             p.x=ladder.x;p.y=Math.min(p.y,ladder.bottom);p.vx=p.vy=0;
             p.gripTime=.115;p.rung=0;sfx('climb');
           }else{
-            attach(p,w,anchor,move);sfx('hook');vfx(anchor.x,anchor.y,'parry',p.dir);
+            attach(p,w,anchor,move,standing);sfx('hook');vfx(anchor.x,anchor.y,'parry',p.dir);
           }
         }
       }
@@ -608,10 +643,7 @@
       else if(pressed.guard)p.parry=.19;
       // Negli ultimi 50 ms prima di toccare una pedana, prenota lo
       // stacco da terra anziché consumare il doppio salto per pochi pixel.
-      const landing=p.buffer>0&&p.on<0&&!p.drop&&p.vy>80&&w.platforms.some(f=>{
-        const dy=py(f,g.t)-p.y;
-        return !f.broken&&dy>=0&&dy<=Math.min(30,p.vy*.05+1)&&inside(p.x+p.vx*.05,f,7);
-      });
+      const landing=p.buffer>0&&touchdown(p,w,g.t);
       if(p.buffer>0&&p.dashBuffer>0&&!p.dodge)p.buffer=.226;
       else if(p.buffer>0&&!landing){
         const floor=w.platforms[p.on];
