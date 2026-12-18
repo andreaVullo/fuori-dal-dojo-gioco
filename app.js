@@ -18,7 +18,7 @@
   const rowsShown=()=>online?Classifica.rows:board;
   try{
     const request=JSON.parse(read('pendingScore'));
-    if(request&&Classifica.submission(request))ticket=request;
+    if(request&&Classifica.valid(request)){ticket=request;if(!ticket.id)ticket.id=Classifica.newId()}
   }catch{}
   let rival=null,kitOrigin='menu',nextExercise=null,portraitKey='',trainingSeen=read('tutorial')==='1';
   let kit=Armeria.clean(null);
@@ -527,8 +527,29 @@
     set('podium',text);
   }
   function ticketSent(row){
+    if(ticket&&ticket.id&&row.id)return ticket.id===row.id;
     return !!ticket&&ticket.name===row.name&&ticket.score===row.score&&ticket.seconds===row.seconds&&
       ticket.seed===row.seed&&ticket.kills===row.kills&&ticket.path===row.path&&ticket.won===row.won&&D.category(ticket)===D.category(row);
+  }
+  // Invio del risultato al servizio della classifica: nessun account.
+  // Lo stesso identificativo si può reinviare senza creare doppioni.
+  let sending=false,sendError='';
+  async function send(){
+    if(!ticket||sending)return;
+    if(!ticket.id)ticket.id=Classifica.newId();
+    sending=true;sendError='';
+    if(screen==='board')standings();
+    try{
+      const {trace,...body}=ticket;
+      await Classifica.submit(body);
+      write('pendingScore',null);
+    }catch(e){
+      sendError=e?.message==='troppi'||e?.message==='limit'?'Troppi invii, riprova tra un minuto.':
+        e?.message==='nome'?'Nickname non valido.':e?.message==='dati'||e?.message==='coerenza'?'Dati della partita non validi.':'Servizio non raggiungibile.';
+    }
+    sending=false;
+    if(screen==='board'){boardMaps();standings()}
+    if(screen==='result')podium();
   }
   async function refreshBoard(force=false){
     if(updating)return;
@@ -547,12 +568,13 @@
     $('refresh').hidden=!online;
     boardMaps();standings();
     if(online)refreshBoard(!!ticket);
+    if(online&&ticket&&!sending&&!Classifica.rows.some(ticketSent))send();
   }
   // Aggiorna al ritorno dal modulo e durante la consultazione. Nessuna
   // richiesta periodica in partita o con la scheda in secondo piano.
   function checkBoard(){
     if(screen!=='board'||!online||document.hidden||updating)return;
-    if(Date.now()-lastFetch>(ticket?3000:90000))refreshBoard(!!ticket);
+    if(Date.now()-lastFetch>90000)refreshBoard(false);
   }
   addEventListener('focus',checkBoard);
   document.addEventListener('visibilitychange',checkBoard);
@@ -570,12 +592,9 @@
     list.replaceChildren();
     const sent=online&&Classifica.rows.some(ticketSent);
     if(sent)write('pendingScore',null);
-    $('sendAgain').hidden=!online||!ticket||sent;
-    if(!$('sendAgain').hidden){
-      $('openTicket').href=Classifica.submission(ticket);
-      $('sendAgain').firstElementChild.textContent=ticket.name+' · '+ticket.score+' pt · Conferma nella nuova scheda e premi Aggiorna. ';
-    }
-    const status=updating?'Aggiorno la classifica…':offline?
+    $('sendAgain').hidden=!online||!ticket||sent||sending||!sendError;
+    if(!$('sendAgain').hidden)$('sendAgain').firstElementChild.textContent=ticket.name+' · '+ticket.score+' pt · '+sendError+' ';
+    const status=sending?'Invio del punteggio…':updating?'Aggiorno la classifica…':offline?
       (Classifica.limit>Date.now()?'Troppe richieste.':'Classifica non raggiungibile.')+(Classifica.updated?' Ultima classifica salvata.':' Riprova tra poco.'):
       sent?'Punteggio pubblicato.':'Top 10 online · Il miglior risultato di ogni giocatore';
     set('summaryScore',online?status:rows.length?'Top 10 locale · Seleziona un nome per ripetere la sfida':'Sul dispositivo · Record campagna '+digits(record)+' pt');
@@ -654,14 +673,14 @@
     if(!write('board',JSON.stringify(board)))message('La classifica resterà in questa scheda.');
     write('alias',name);
     $('entry').hidden=true;
-    const url=publish&&Classifica.submission(lastEntry);
-    if(url){
-      ticket=lastEntry;
+    const shared=publish&&Classifica.valid(lastEntry);
+    if(shared){
+      lastEntry.id=Classifica.newId();
+      ticket=lastEntry;sendError='';
       const {trace,...pendingScore}=ticket;
       write('pendingScore',JSON.stringify(pendingScore));
-      window.open(url,'_blank','noopener,noreferrer');
     }else if(publish)message('Risultato salvato solo su questo dispositivo. I dati della partita non sono validi per la classifica online.');
-    A.sfx('belt');scores(!!url);
+    A.sfx('belt');scores(!!shared);
   };
   $('alias').oninput=()=>$('alias').setCustomValidity('');
   $('mode').onchange=()=>{boardMaps();standings()};
@@ -672,7 +691,8 @@
   bind('scores',scores);bind('showScore',scores);bind('closeBoard',()=>view(prior));
   bind('global',()=>chooseBoard(true));bind('device',()=>chooseBoard(false));
   bind('refresh',()=>refreshBoard(true));
-  bind('discardTicket',()=>{ticket=null;write('pendingScore',null);standings()});
+  bind('discardTicket',()=>{ticket=null;sendError='';write('pendingScore',null);standings()});
+  bind('openTicket',send);
   bind('compete',()=>openMatch($('mapSelect').value?parseInt($('mapSelect').value,16):D.today(),$('mode').value==='master',Number($('mode').value.slice(1))||0));
   $('skip').onclick=()=>Story.advance(true);$('line').onclick=()=>Story.advance();$('art').onclick=()=>Story.advance();
   Armeria.setup();

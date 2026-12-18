@@ -54,10 +54,10 @@
   <script defer src="tutorial.js?v=475649790c"></script>
   <script defer src="render.js?v=921e63e085"></script>
   <script defer src="dojo.js?v=e66994643a"></script>
-  <script defer src="classifica.js?v=bb34eb412b"></script>
+  <script defer src="classifica.js?v=6282d3e2a5"></script>
   <script defer src="story.js?v=0c52506186"></script>
   <script defer src="input.js?v=f07a03e770"></script>
-  <script defer src="app.js?v=a19f639314"></script>
+  <script defer src="app.js?v=46789a466b"></script>
 </head>
 <body data-screen="menu">
 <svg xmlns="http://www.w3.org/2000/svg" width="0" height="0" aria-hidden="true" class="icons">
@@ -240,9 +240,9 @@
     <form id="entry">
       <label for="alias">NOME IN CLASSIFICA</label>
       <input maxlength="14" id="alias" aria-label="Nome in classifica" placeholder="Nickname" autocomplete="off" required>
-      <button class="button primary" id="addScore" type="submit">PUBBLICA ↗</button>
+      <button class="button primary" id="addScore" type="submit">PUBBLICA</button>
       <button class="button secondary" id="onlyHere" type="submit">SALVA QUI</button>
-      <p>Accedi e conferma nella nuova scheda. Nickname, profilo e risultato saranno pubblici.</p>
+      <p>Nessun account: nickname e risultato saranno pubblici nella classifica online.</p>
     </form>
     <button id="showScore" class="button secondary">CLASSIFICA</button>
     <div class="actions">
@@ -266,7 +266,7 @@
       <button id="refresh" aria-label="Aggiorna classifica">↻ Aggiorna</button>
     </div>
     <p id="summaryScore" role="status"></p>
-    <div id="sendAgain" hidden><span></span><a id="openTicket" target="_blank" rel="noopener noreferrer">Apri il modulo ↗</a> <button id="discardTicket" aria-label="Nascondi promemoria">✕</button></div>
+    <div id="sendAgain" hidden><span></span><button id="openTicket" type="button">Riprova l’invio</button> <button id="discardTicket" aria-label="Nascondi promemoria">✕</button></div>
     <div class="filters"><select id="mode" aria-label="Difficoltà"><option value="base">Percorso</option><option value="master">Maestro</option></select>
       <select id="order" aria-label="Ordina"><option value="score">Punti</option><option value="speed">Tempo finale</option></select>
       <select id="mapSelect" aria-label="Mappa"></select></div>
