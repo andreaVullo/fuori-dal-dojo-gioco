@@ -2,7 +2,7 @@
 <html lang="it">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover, user-scalable=no">
   <meta name="theme-color" content="#170e27">
   <title>Fuori dal Dojo – Il gioco (Demo)</title>
   <meta name="description" content="Dalla cintura bianca alla nera, un incontro alla volta. Gioca alla demo di Fuori dal Dojo e affronta cento maschere in dieci livelli di karate arcade.">
@@ -12,6 +12,26 @@
   <meta property="og:type" content="website">
   <meta property="og:locale" content="it_IT">
   <meta property="og:site_name" content="Fuori dal Dojo">
+  <script>
+  /* Niente zoom da telefono: iOS ignora user-scalable=no, quindi si bloccano a mano il pizzico
+     a due dita e il doppio tocco fuori dai controlli, che facevano perdere il gioco. */
+  (function(){
+    if(!('ontouchstart' in window||navigator.maxTouchPoints>0))return;
+    var opt={passive:false},last=0,lx=0,ly=0;
+    var stop=function(e){if(e.cancelable)e.preventDefault()};
+    var keep='button,a,input,select,textarea,label,summary,[role=button],[contenteditable],#story,#ranking,#collection';
+    ['gesturestart','gesturechange','gestureend'].forEach(function(t){document.addEventListener(t,stop,opt)});
+    document.addEventListener('touchmove',function(e){if(e.touches.length>1||(e.scale&&e.scale!==1))stop(e)},opt);
+    document.addEventListener('touchend',function(e){
+      var t=e.changedTouches&&e.changedTouches[0],now=Date.now();
+      var near=t&&Math.abs(t.clientX-lx)<40&&Math.abs(t.clientY-ly)<40;
+      var own=e.target&&e.target.closest&&e.target.closest(keep);
+      if(now-last<350&&near&&!e.touches.length&&!own)stop(e);
+      last=now;if(t){lx=t.clientX;ly=t.clientY}
+    },opt);
+    document.addEventListener('dblclick',stop,opt);
+  })();
+  </script>
   <link rel="icon" type="image/webp" href="fdd.webp">
   <link rel="stylesheet" href="style.css?v=0d46fb2a55">
   <link rel="stylesheet" href="mobile.css?v=077d5fb3da">
